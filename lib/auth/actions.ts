@@ -1,12 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { promoteIfAdminEmail } from "@/lib/auth/admin-promotion";
 import { authErrorMessage, GENERIC_ERROR } from "@/lib/auth/errors";
 import { getRequestOrigin } from "@/lib/auth/origin";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { getClientEnv } from "@/lib/env";
 import { safeNextPath } from "@/lib/auth/redirect";
 import {
   forgotPasswordSchema,
+  changePasswordSchema,
   newPasswordSchema,
   profileSchema,
   signInSchema,
@@ -78,7 +80,8 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
     return errorState(authErrorMessage(error), values);
   }
 
-  await promoteIfAdminEmail(data.user.id, data.user.email);
+  // Pas de promotion admin ici : elle n'a lieu qu'au retour d'un lien reçu par
+  // e-mail (app/auth/callback), qui prouve que la personne possède l'adresse.
 
   redirect(safeNextPath(values.next));
 }
@@ -161,15 +164,28 @@ export async function updateProfileAction(_prev: FormState, formData: FormData):
 }
 
 export async function changePasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const parsed = validateForm(newPasswordSchema, formDataToObject(formData));
+  const parsed = validateForm(changePasswordSchema, formDataToObject(formData));
   if (!parsed.ok) return parsed.state;
 
+  let email: string;
   try {
-    await requireUser();
+    email = (await requireUser()).email;
   } catch (error) {
     if (error instanceof BannedAccountError) return errorState(error.message);
     throw error;
   }
+
+  // Vérification du mot de passe actuel avec un client qui ne garde aucune
+  // session (la session en cours n'est ni remplacée ni dégradée).
+  const env = getClientEnv();
+  const verifier = createSupabaseClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { error: checkError } = await verifier.auth.signInWithPassword({ email, password: parsed.data.currentPassword });
+  if (checkError) {
+    return { status: "error", message: "Mot de passe actuel incorrect.", fieldErrors: { currentPassword: ["Mot de passe actuel incorrect."] } };
+  }
+  await verifier.auth.signOut({ scope: "local" }).catch(() => undefined);
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });

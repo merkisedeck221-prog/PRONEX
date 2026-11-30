@@ -277,6 +277,28 @@ Corrections :
 - `get_public_counters()` est appelable sans compte, mais ne renvoie que trois totaux agrégés : aucune donnée personnelle, aucun contenu de pronostic. Sous son seuil d'affichage, une valeur est renvoyée à `null`, donc le chiffre réel reste privé tant qu'il est faible. Toute erreur renvoie `null`.
 - Aucun chiffre d'activité n'est fabriqué : il n'y a pas de compteur artificiel. Tant que l'activité réelle n'atteint pas les seuils, la landing affiche les OBJECTIFS du porteur (25 000 / 12 500 / 50 000). Ils sont présentés comme tels : titre « Nos objectifs », chaque libellé commence par « Objectif : » (test `components/landing/counters.test.ts`). Ils ne sont jamais présentés comme des résultats atteints.
 
+## 9 quindecies. Audit de sécurité complet (30/11/2026)
+
+Demande du porteur : revoir et durcir la sécurité côté utilisateur, administrateur et interface.
+
+**Constaté conforme (aucun changement nécessaire)**
+- RLS active sur les 26 tables ; aucune politique de lecture utilisateur sur `predictions`, `prediction_analyses`, `match_contexts` ; portefeuille, transactions, déblocages, recharges et notifications limités à leur propriétaire.
+- Aucune écriture directe possible sur `wallets`, `credit_transactions`, `unlocks`, `topups` (pas de droit INSERT/UPDATE/DELETE pour `anon` / `authenticated`).
+- 18 fonctions `admin_*` : non exécutables par `anon`, contrôle `is_admin()` interne ; fonctions sensibles (`apply_topup`, `refund_fixture`, `settle_fixture`, `save_ai_generation`…) réservées au serveur.
+- Toutes les Server Actions et routes vérifient la session (`requireUser` / `requireAdmin`) ; cron protégé par secret ; webhook de paiement signé ; route de suivi de génération limitée à l'utilisateur.
+
+**Corrigé / renforcé**
+1. **Double authentification obligatoire des administrateurs** (TOTP, Supabase Auth MFA) : `is_admin()` exige une session de niveau `aal2` (migration `20261130090000_security_hardening.sql`), donc toutes les politiques et fonctions admin aussi ; `requireAdmin()` envoie vers `/securite-admin` (activation par QR code, puis code à chaque nouvelle session). Un mot de passe volé ne donne plus accès à l'administration. Vérifié : sans code, l'admin ne voit que son profil ; avec code, accès complet.
+2. **Promotion automatique des admins (`ADMIN_EMAILS`)** : retirée de la connexion par mot de passe ; elle n'a lieu qu'au retour d'un lien e-mail (preuve de possession de l'adresse), la confirmation d'e-mail étant désactivée.
+3. **Profils** : droits de modification limités par colonne (nom, pays, téléphone, fuseau) ; rôle, suspension, CGU, identifiant et date de création non modifiables par l'API, même sans le déclencheur de protection.
+4. **Changement de mot de passe** : le mot de passe actuel est exigé (vérifié par un client sans session), et le nouveau doit être différent.
+5. **En-têtes HTTP** : barre d'outils Vercel retirée de la CSP en production ; ajout de `Cross-Origin-Resource-Policy: same-site` et `X-DNS-Prefetch-Control: off`.
+
+**À faire par le porteur (réglages hors code)**
+- Supabase → Authentification : activer la **confirmation de l'e-mail** (avec le SMTP), passer la **longueur minimale du mot de passe à 10** et exiger lettres + chiffres ; protection contre les mots de passe divulgués (offre Pro).
+- Activer la **double authentification** sur les comptes GitHub, Vercel, Supabase et OpenAI du porteur.
+- Supabase Pro : sauvegardes quotidiennes.
+
 ## 10. Points ouverts et risques acceptés
 
 1. ⚠️ **`picomatch`** (outils de développement uniquement) : voir § 8.

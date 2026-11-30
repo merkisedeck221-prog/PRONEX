@@ -1294,3 +1294,10 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - Bouton soleil/lune dans les en-têtes public, application et admin ; choix mémorisé sur l'appareil, sinon réglage de l'appareil ; appliqué avant l'affichage. Le design clair reste le thème clair ; la landing n'est pas concernée.
 - Contrôles : 14 pages en sombre (connexion, inscription, performances, espace utilisateur, administration) sans violation axe WCAG A/AA ; bascule et mémorisation vérifiées ; thème de l'appareil respecté ; 399 tests, lint, typecheck, build.
 
+## Audit et durcissement de la sécurité (30/11/2026)
+
+- Voir `docs/SECURITE.md` § 9 quindecies. Double authentification obligatoire des admins (page `/securite-admin`, `components/auth/admin-mfa.tsx`, `getAdminMfaState` / `requireAdmin` dans `lib/auth/session.ts`), `is_admin()` exige `aal2`, droits par colonne sur `profiles`, promotion admin seulement via lien e-mail, mot de passe actuel exigé pour le changer, CSP de production resserrée.
+- Migration `20261130090000_security_hardening.sql` : appliquée et vérifiée sur la base de test ; essai annulé concluant en production ; **à appliquer en production juste après la fusion** (sinon l'ancien code ne gère pas la double authentification).
+- Tests : parcours MFA complet (activation, mauvais code refusé, bon code, nouvelle session, utilisateur normal en 404) ; changement de mot de passe (mauvais actuel refusé) ; 399 tests, lint, typecheck, build.
+- Dette : les tests e2e d'administration (`tests/e2e/admin.spec.ts`) devront saisir un code TOTP.
+

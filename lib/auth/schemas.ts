@@ -87,6 +87,19 @@ export const newPasswordSchema = z
   })
   .refine(passwordsMatch, passwordsMismatch);
 
+/** Changement de mot de passe depuis le profil : le mot de passe actuel est exigé. */
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string({ error: "Saisissez votre mot de passe actuel." }).min(1, { error: "Saisissez votre mot de passe actuel." }),
+    password: passwordSchema,
+    confirmPassword: z.string({ error: "Confirmez le mot de passe." }),
+  })
+  .refine(passwordsMatch, passwordsMismatch)
+  .refine((data) => data.password !== data.currentPassword, {
+    path: ["password"],
+    error: "Le nouveau mot de passe doit être différent de l'actuel.",
+  });
+
 export const profileSchema = z.object({
   displayName: displayNameSchema,
   country: countrySchema,

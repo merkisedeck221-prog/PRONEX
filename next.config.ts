@@ -10,14 +10,16 @@ import type { NextConfig } from "next";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const supabaseOrigin = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(supabaseUrl.replace(/\/$/, "")) ? supabaseUrl.replace(/\/$/, "") : "https://*.supabase.co";
 const isDev = process.env.NODE_ENV !== "production";
+// Barre d'outils Vercel (commentaires de prévisualisation) : autorisée hors production seulement.
+const toolbar = process.env.VERCEL_ENV === "production" ? null : { src: " https://vercel.live", connect: " https://vercel.live wss://ws-us3.pusher.com", img: " https://vercel.com https://vercel.live" };
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://vercel.live`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${toolbar?.src ?? ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://media.api-sports.io https://vercel.com https://vercel.live",
-  "font-src 'self' data: https://vercel.live",
-  `connect-src 'self' ${supabaseOrigin} ${supabaseOrigin.replace("https://", "wss://")} https://vercel.live wss://ws-us3.pusher.com`,
-  "frame-src 'self' https://vercel.live",
+  `img-src 'self' data: blob: https://media.api-sports.io${toolbar?.img ?? ""}`,
+  `font-src 'self' data:${toolbar?.src ?? ""}`,
+  `connect-src 'self' ${supabaseOrigin} ${supabaseOrigin.replace("https://", "wss://")}${toolbar?.connect ?? ""}`,
+  `frame-src 'self'${toolbar?.src ?? ""}`,
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -56,6 +58,8 @@ const nextConfig: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
           { key: "Content-Security-Policy", value: contentSecurityPolicy },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          { key: "Cross-Origin-Resource-Policy", value: "same-site" },
+          { key: "X-DNS-Prefetch-Control", value: "off" },
         ],
       },
     ];
