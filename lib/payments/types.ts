@@ -37,9 +37,20 @@ export type CreateCheckoutResult = {
   providerRef: string;
 };
 
+/**
+ * Notification de paiement VÉRIFIÉE (signature contrôlée par le fournisseur).
+ * Le montant et la devise sont ceux PAYÉS selon le fournisseur : apply_payment()
+ * les compare au prix enregistré de la recharge et ne crédite qu'en cas d'égalité.
+ */
 export type WebhookResult = {
   providerRef: string;
   status: FinalPaymentStatus;
+  /** Identifiant unique de la notification chez le fournisseur (anti-rejeu, table payment_events). */
+  eventId: string;
+  /** Montant réellement payé, en francs CFA entiers (obligatoire pour un paiement réussi). */
+  amountXof: number | null;
+  /** Devise du paiement (« XOF » attendu). */
+  currency: string | null;
 };
 
 export interface PaymentProvider {

@@ -24,10 +24,16 @@ import {
  * signée (HMAC calculé côté serveur) au webhook /api/payments/webhook/mock.
  */
 
-const mockWebhookBodySchema = z.object({
+export const mockWebhookBodySchema = z.object({
   providerRef: z.string().regex(/^mock_[0-9a-f-]{36}$/),
   status: z.enum(["succeeded", "failed", "cancelled"]),
+  eventId: z.string().min(1).max(200),
+  amountXof: z.number().int().nonnegative().nullable(),
+  currency: z.string().regex(/^[A-Z]{3}$/).nullable(),
 });
+
+/** Montant payé et identifiant de notification d'un paiement simulé. */
+export type MockPayment = { amountXof?: number | null; currency?: string | null; eventId?: string };
 
 function mockSecret(): string {
   const { PAYMENT_MOCK_SECRET } = getServerEnvKeys(["PAYMENT_MOCK_SECRET"]);
@@ -45,9 +51,16 @@ export function mockProviderRef(topupId: string): string {
 export function buildSignedMockWebhook(
   providerRef: string,
   status: FinalPaymentStatus,
+  payment: MockPayment = {},
   url = "http://internal/api/payments/webhook/mock",
 ): Request {
-  const body = JSON.stringify({ providerRef, status });
+  const body = JSON.stringify({
+    providerRef,
+    status,
+    eventId: payment.eventId ?? `mock_evt_${crypto.randomUUID()}`,
+    amountXof: payment.amountXof ?? null,
+    currency: payment.currency === undefined ? "XOF" : payment.currency,
+  });
   const timestamp = Math.floor(Date.now() / 1000);
   return new Request(url, {
     method: "POST",

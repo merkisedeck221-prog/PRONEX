@@ -44,6 +44,7 @@
 8. Jamais de mise en cache serveur d'un contenu débloqué qui pourrait être servi à un autre utilisateur.
 9. Aucun secret commité : `.env*` est ignoré par Git (sauf `.env.example`, sans valeurs).
 10. **Audit du 30/11/2026** : paiement simulé réservé aux admins en production (`isMockPaymentAllowedFor`, sauf `PAYMENT_MOCK_PUBLIC=true`) ; toute action d'authentification ou coûteuse appelle `enforceRateLimit()` (`lib/security/rate-limit.ts`, seuils dans `rate-limit-rules.ts`) avant Supabase ; CSP à nonce posée par `proxy.ts` (`lib/security/csp.ts`) : tout `<script>` en ligne doit porter le `nonce` lu dans l'en-tête `x-nonce` ; texte externe envoyé à l'IA via `externalText()`.
+11. **Audit financier du 01/12/2026** (`docs/AUDIT-FINANCIER.md`) : les webhooks passent UNIQUEMENT par `apply_payment()` (anti-rejeu `payment_events`, montant et devise payés comparés à `topups.amount_xof`, « payé après échec » jamais crédité automatiquement) ; un fournisseur renvoie `{ providerRef, status, eventId, amountXof, currency }` lus chez LUI, jamais dans notre base ; une seule écriture au grand livre par opération (index uniques) ; recharges figées (`private.protect_topup`).
 
 ## Authentification (phase 3)
 

@@ -96,7 +96,7 @@ describe("recharge simulée", () => {
     const u = await user("ok");
     const { id, ref } = await createTopup(u);
 
-    const response = await processPaymentWebhook("mock", buildSignedMockWebhook(ref, "succeeded"));
+    const response = await processPaymentWebhook("mock", buildSignedMockWebhook(ref, "succeeded", { amountXof: pack.price_xof }));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ ok: true, status: "succeeded", alreadyProcessed: false });
 
@@ -113,8 +113,8 @@ describe("recharge simulée", () => {
     const u = await user("twice");
     const { ref } = await createTopup(u);
 
-    const first = await processPaymentWebhook("mock", buildSignedMockWebhook(ref, "succeeded"));
-    const second = await processPaymentWebhook("mock", buildSignedMockWebhook(ref, "succeeded"));
+    const first = await processPaymentWebhook("mock", buildSignedMockWebhook(ref, "succeeded", { amountXof: pack.price_xof }));
+    const second = await processPaymentWebhook("mock", buildSignedMockWebhook(ref, "succeeded", { amountXof: pack.price_xof }));
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
     expect(await second.json()).toMatchObject({ ok: true, alreadyProcessed: true });
@@ -122,7 +122,7 @@ describe("recharge simulée", () => {
     // Rafale simultanée sur une autre recharge.
     const other = await createTopup(u);
     const burst = await Promise.all(
-      Array.from({ length: 5 }, () => processPaymentWebhook("mock", buildSignedMockWebhook(other.ref, "succeeded"))),
+      Array.from({ length: 5 }, () => processPaymentWebhook("mock", buildSignedMockWebhook(other.ref, "succeeded", { amountXof: pack.price_xof }))),
     );
     expect(burst.every((r) => r.status === 200)).toBe(true);
 
@@ -139,9 +139,11 @@ describe("recharge simulée", () => {
     expect(failed.status).toBe(200);
     expect((await statusOf(id)).status).toBe("failed");
 
-    const late = await processPaymentWebhook("mock", buildSignedMockWebhook(ref, "succeeded"));
-    expect(late.status).toBe(200);
-    expect(await late.json()).toMatchObject({ alreadyProcessed: true, status: "failed" });
+    // Paiement confirmé APRÈS un échec : enregistré pour vérification, jamais crédité automatiquement.
+    const late = await processPaymentWebhook("mock", buildSignedMockWebhook(ref, "succeeded", { amountXof: pack.price_xof }));
+    expect(late.status).toBe(202);
+    expect(await late.json()).toMatchObject({ ok: false, review: true, code: "LATE_SUCCESS_REVIEW" });
+    expect((await statusOf(id)).status).toBe("failed");
 
     const cancelled = await createTopup(u);
     await processPaymentWebhook("mock", buildSignedMockWebhook(cancelled.ref, "cancelled"));
@@ -169,10 +171,33 @@ describe("recharge simulée", () => {
     expect(row).toEqual({ credits: pack.credits, amount_xof: pack.price_xof, status: "pending" });
 
     // d. Le crédit final correspond au pack en base.
-    await processPaymentWebhook("mock", buildSignedMockWebhook(ref, "succeeded"));
+    await processPaymentWebhook("mock", buildSignedMockWebhook(ref, "succeeded", { amountXof: pack.price_xof }));
     expect(await balanceOf(u.id)).toBe(pack.credits);
     const { count } = await serviceClient.from("topups").select("id", { count: "exact", head: true }).eq("user_id", u.id);
     expect(count).toBe(1);
+  });
+
+  it("4 bis. montant ou devise payés différents du pack : aucun crédit, notification à vérifier", async () => {
+    const u = await user("amount");
+    const { id, ref } = await createTopup(u);
+
+    const wrongAmount = await processPaymentWebhook("mock", buildSignedMockWebhook(ref, "succeeded", { amountXof: 1 }));
+    expect(wrongAmount.status).toBe(202);
+    expect(await wrongAmount.json()).toMatchObject({ review: true, code: "AMOUNT_MISMATCH" });
+    const wrongCurrency = await processPaymentWebhook(
+      "mock",
+      buildSignedMockWebhook(ref, "succeeded", { amountXof: pack.price_xof, currency: "USD" }),
+    );
+    expect(await wrongCurrency.json()).toMatchObject({ review: true, code: "CURRENCY_MISMATCH" });
+    expect((await statusOf(id)).status).toBe("pending");
+    expect(await balanceOf(u.id)).toBe(0);
+
+    // Même notification renvoyée : reconnue comme doublon (table payment_events), rien de plus.
+    const replay = buildSignedMockWebhook(ref, "succeeded", { amountXof: pack.price_xof, eventId: "evt-fixe-1" });
+    const again = buildSignedMockWebhook(ref, "succeeded", { amountXof: pack.price_xof, eventId: "evt-fixe-1" });
+    expect((await processPaymentWebhook("mock", replay)).status).toBe(200);
+    expect(await (await processPaymentWebhook("mock", again)).json()).toMatchObject({ duplicate: true });
+    expect(await balanceOf(u.id)).toBe(pack.credits);
   });
 
   it("5. apply_topup appelé avec la clé publique : refus", async () => {
@@ -183,6 +208,9 @@ describe("recharge simulée", () => {
     expect(asUser.error).not.toBeNull();
     const asAnon = await anonClient().rpc("apply_topup", { p_topup_id: id, p_status: "succeeded" });
     expect(asAnon.error).not.toBeNull();
+    const payment = { p_provider: "mock", p_event_id: "x", p_provider_ref: `mock_${id}`, p_status: "succeeded", p_amount_xof: pack.price_xof, p_currency: "XOF" };
+    expect((await u.client.rpc("apply_payment", payment)).error).not.toBeNull();
+    expect((await anonClient().rpc("apply_payment", payment)).error).not.toBeNull();
 
     expect((await statusOf(id)).status).toBe("pending");
     expect(await balanceOf(u.id)).toBe(0);
@@ -198,17 +226,17 @@ describe("recharge simulée", () => {
     });
     expect((await processPaymentWebhook("mock", unsigned)).status).toBe(401);
 
-    const signed = buildSignedMockWebhook(ref, "succeeded");
+    const signed = buildSignedMockWebhook(ref, "succeeded", { amountXof: pack.price_xof });
     const tampered = new Request(signed.url, {
       method: "POST",
       headers: signed.headers,
-      body: JSON.stringify({ providerRef: ref, status: "failed" }),
+      body: JSON.stringify({ providerRef: ref, status: "failed", eventId: "x", amountXof: null, currency: "XOF" }),
     });
     expect((await processPaymentWebhook("mock", tampered)).status).toBe(401);
 
     const unknown = buildSignedMockWebhook(mockProviderRef("00000000-0000-4000-8000-000000000000"), "succeeded");
     expect((await processPaymentWebhook("mock", unknown)).status).toBe(404);
-    expect((await processPaymentWebhook("paypal", buildSignedMockWebhook(ref, "succeeded"))).status).toBe(404);
+    expect((await processPaymentWebhook("paypal", buildSignedMockWebhook(ref, "succeeded", { amountXof: pack.price_xof }))).status).toBe(404);
 
     expect((await statusOf(id)).status).toBe("pending");
     expect(await balanceOf(u.id)).toBe(0);

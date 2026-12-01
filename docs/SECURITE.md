@@ -319,6 +319,10 @@ Demande du porteur : revoir et durcir la sécurité côté utilisateur, administ
 - **Panne de la base** : si `check_rate_limit` échoue, la tentative est autorisée (et journalisée), pour ne pas bloquer tous les comptes. Supabase Auth applique toujours ses propres limites.
 - **Moyens fedapay / kkiapay** : ils restent activés dans les réglages (choix du porteur dans l'administration). Comme ils ne sont pas encore implémentés, une recharge à leur nom reste « en attente » sans crédit.
 
+## 9 septdecies. Audit de sécurité financière (01/12/2026)
+
+Voir `docs/AUDIT-FINANCIER.md` : une soixantaine d'attaques réelles sur la base de test ; corrections FIN-1 (plafond de recharges en attente sous verrou), FIN-2 (`apply_payment` : anti-rejeu `payment_events`, montant et devise payés vérifiés, paiement tardif mis de côté), FIN-3 (ordre des verrous de `complete_generation`), FIN-4 (unicité des écritures du grand livre), FIN-5 (recharges figées).
+
 ## 10. Points ouverts et risques acceptés
 
 1. ⚠️ **`picomatch`** (outils de développement uniquement) : voir § 8.

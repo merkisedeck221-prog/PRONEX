@@ -8,6 +8,18 @@ import { requireAdmin } from "@/lib/auth/session";
 import { getPaymentProvider } from "@/lib/payments";
 import { PAYMENT_PROVIDER_NAMES } from "@/lib/payments/types";
 import { createClient } from "@/lib/supabase/server";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatDateTime, resolveTimezone } from "@/lib/utils/dates";
+import { formatXof } from "@/lib/utils/format";
+
+/** Notifications de paiement NON créditées automatiquement (audit financier 01/12/2026). */
+const REVIEW_OUTCOMES = ["amount_mismatch", "currency_mismatch", "late_success_review", "unknown_topup"] as const;
+const OUTCOME_LABELS: Record<string, string> = {
+  amount_mismatch: "Montant payé différent du pack",
+  currency_mismatch: "Devise inattendue",
+  late_success_review: "Payé après un échec",
+  unknown_topup: "Recharge inconnue",
+};
 
 export const metadata: Metadata = { title: "Moyens de paiement · Administration" };
 
@@ -26,9 +38,18 @@ function configuredProvider(): string | null {
 }
 
 export default async function AdminPaiementsPage() {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const supabase = await createClient();
-  const { data } = await supabase.from("app_settings").select("value").eq("key", "payment_methods").maybeSingle();
+  const [{ data }, { data: toReview }] = await Promise.all([
+    supabase.from("app_settings").select("value").eq("key", "payment_methods").maybeSingle(),
+    supabase
+      .from("payment_events")
+      .select("id, provider, provider_ref, topup_id, reported_status, amount_xof, currency, outcome, detail, created_at")
+      .in("outcome", [...REVIEW_OUTCOMES])
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
+  const timezone = resolveTimezone(admin.profile.timezone);
   const settings = (data?.value ?? {}) as Record<string, { enabled?: boolean; label?: string } | undefined>;
   const active = configuredProvider();
 
@@ -51,6 +72,53 @@ export default async function AdminPaiementsPage() {
             </p>
           ) : (
             <p className="text-destructive">Aucun fournisseur valide n&apos;est configuré : les recharges sont impossibles.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Paiements à vérifier</CardTitle>
+          <CardDescription>
+            Notifications reçues d&apos;un fournisseur mais <strong>non créditées</strong> automatiquement : montant ou devise
+            différents du pack, paiement confirmé après un échec, ou recharge introuvable. Vérifiez chez le fournisseur avant
+            tout ajustement manuel du solde.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {toReview && toReview.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Reçue le</TableHead>
+                  <TableHead>Motif</TableHead>
+                  <TableHead>Fournisseur</TableHead>
+                  <TableHead>Référence</TableHead>
+                  <TableHead>Montant annoncé</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {toReview.map((event) => (
+                  <TableRow key={event.id}>
+                    <TableCell>{formatDateTime(event.created_at, timezone)}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{OUTCOME_LABELS[event.outcome] ?? event.outcome}</Badge>
+                    </TableCell>
+                    <TableCell>{event.provider}</TableCell>
+                    <TableCell className="max-w-56 truncate font-mono text-xs">{event.provider_ref ?? "—"}</TableCell>
+                    <TableCell className="tabular-nums">
+                      {event.amount_xof === null
+                        ? "—"
+                        : event.currency && event.currency !== "XOF"
+                          ? `${event.amount_xof.toLocaleString("fr-FR")} ${event.currency}`
+                          : formatXof(event.amount_xof)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <p className="text-sm text-muted-foreground">Aucun paiement en attente de vérification.</p>
           )}
         </CardContent>
       </Card>
