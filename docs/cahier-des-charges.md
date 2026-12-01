@@ -13,12 +13,12 @@ Le projet est une **application web de pronostics football générés par intell
 
 ### Le concept en une phrase
 
-Un utilisateur recharge son compte en crédits, parcourt les championnats et les matchs à venir, et dépense des crédits pour débloquer les pronostics IA d'un match : résultat, score exact, nombre de buts, « les deux équipes marquent ».
+Un utilisateur souscrit un abonnement de 30 jours (STARTER, STANDARD, PREMIUM ou ILLIMITÉ), parcourt les championnats et les matchs à venir, et accède aux pronostics IA de chaque match avec une profondeur d'analyse adaptée à sa formule. *(Mise à jour du 01/12/2026 : les packs de crédits sont abandonnés au profit des abonnements, voir § 6 et `docs/ANALYSE-TARIFS-ABONNEMENTS.md`.)*
 
 ### Proposition de valeur
 
 - **Pour l'utilisateur** : une analyse argumentée et chiffrée de chaque match, basée sur des données réelles (forme, confrontations directes, classement, absences), sans passer des heures à étudier les statistiques.
-- **Pour le projet** : un revenu à l'usage (crédits), un coût d'IA maîtrisé (chaque pronostic est généré une seule fois par match et revendu à tous les acheteurs) et une base technique prête à accueillir le mobile.
+- **Pour le projet** : un revenu récurrent (abonnements de 30 jours), un coût d'IA maîtrisé (chaque pronostic est généré une seule fois par match et revendu à tous les acheteurs) et une base technique prête à accueillir le mobile.
 
 ### Périmètre du MVP
 
@@ -53,8 +53,8 @@ Toutes les décisions ci-dessous ont été prises lors de la phase de cadrage. E
 | Intelligence artificielle | API OpenAI | Analyse du dossier de chaque match et production d'un pronostic au format JSON structuré |
 | Compétitions au lancement | 5 grands championnats + compétitions internationales de sélections | Liste activable et désactivable depuis l'administration |
 | Langue de l'interface | Français | Le code et la base de données sont en anglais |
-| Monnaie | Franc CFA (XOF) | Les packs de crédits sont facturés en XOF |
-| Modèle économique | Crédits prépayés, débités à chaque déblocage | Tarification exacte à définir : le système doit supporter le prix par pronostic **et** le prix par match |
+| Monnaie | Franc CFA (XOF) | Les abonnements sont facturés en XOF |
+| Modèle économique | **Abonnements de 30 jours à 4 niveaux** (décision du porteur du 01/12/2026) : STARTER 2 000 F, STANDARD 3 500 F, PREMIUM 5 000 F, ILLIMITÉ 7 000 F | Remplace les packs de crédits prépayés (abandonnés). Modalités d'usage (quotas, catégories) à trancher : § 6 |
 | Paiement | Recharge simulée pendant le MVP | Mobile Money (FedaPay ou KkiaPay) branché après le MVP, grâce à une couche « fournisseur de paiement » interchangeable |
 | Génération des pronostics | Automatique, une fois par match, puis réutilisée | L'admin peut masquer, régénérer ou ajuster un pronostic tant que personne ne l'a acheté |
 | Ordre de développement | Fonctionnalités, puis design, puis landing page | Le design sera fait à partir d'inspirations fournies plus tard |
@@ -128,7 +128,7 @@ Le MVP compte 31 pages : 8 publiques, 10 pour l'utilisateur connecté et 13 pour
 | `/matchs/[id]` | Fiche match | Partie gratuite (infos, forme, classement, confrontations) et partie payante (pronostics verrouillés ou débloqués, analyse IA) ; après le match : score final et résultat de chaque pronostic |
 | `/mes-pronostics` | Mes pronostics | Pronostics débloqués, filtres « À venir / Terminés », statut En attente, Gagné, Perdu ou Annulé |
 | `/portefeuille` | Portefeuille | Solde et historique paginé des mouvements (recharges, déblocages, bonus, remboursements, ajustements) |
-| `/recharger` | Recharge | Liste des packs actifs, choix du pack, paiement |
+| `/recharger` | Abonnement | Les 4 formules d'abonnement, choix de la formule, paiement *(remplace la liste des packs, décision du 01/12/2026)* |
 | `/recharger/resultat` | Résultat de la recharge | Succès, échec ou attente, nouveau solde, lien de retour |
 | `/profil` | Profil | Nom d'affichage, pays, téléphone, changement de mot de passe, déconnexion |
 
@@ -144,7 +144,7 @@ Le MVP compte 31 pages : 8 publiques, 10 pour l'utilisateur connecté et 13 pour
 | `/admin/utilisateurs` | Utilisateurs | Recherche, solde, date d'inscription, nombre de déblocages, suspension |
 | `/admin/utilisateurs/[id]` | Fiche utilisateur | Historique des transactions et des déblocages, ajustement de solde avec motif obligatoire |
 | `/admin/tarifs` | Tarifs | Mode de tarification (par pronostic ou par match), prix par type de pronostic, prix du pack « match complet », surcharges par compétition |
-| `/admin/packs` | Packs de recharge | Créer, modifier, activer ou désactiver : nom, crédits, bonus, prix en XOF, ordre |
+| `/admin/packs` | Formules d'abonnement | Prix, niveau IA, catégories, quotas et activation des 4 formules *(remplace les packs de recharge, décision du 01/12/2026)* |
 | `/admin/transactions` | Transactions | Journal de tous les mouvements de crédits et de toutes les recharges, export CSV |
 | `/admin/synchronisation` | Synchronisation | Historique des tâches (date, durée, appels API, erreurs), boutons de lancement manuel, quota API-Football restant |
 | `/admin/ia` | Suivi de l'IA | Générations (succès ou échec), tokens consommés, coût estimé, version du prompt |
@@ -218,7 +218,7 @@ Chaque pronostic affiche : la sélection en clair (« Victoire de Arsenal »), l
 
 - Le solde est visible en permanence dans l'en-tête de l'application.
 - La page Portefeuille liste toutes les transactions : date, type, libellé, montant (+ ou −), solde après.
-- La recharge passe par un pack (crédits + bonus éventuel, prix en XOF) et par un « fournisseur de paiement ». Dans le MVP, le seul fournisseur est `mock` : une page de paiement simulée avec les boutons « Payer », « Échec » et « Annuler ».
+- Le paiement porte sur une formule d'abonnement de 30 jours (prix en XOF ; anciennement un pack de crédits, abandonné le 01/12/2026) et passe par un « fournisseur de paiement ». Dans le MVP, le seul fournisseur est `mock` : une page de paiement simulée avec les boutons « Payer », « Échec » et « Annuler ».
 - **RG-F6-1** : une recharge est créée au statut `pending`. Les crédits ne sont ajoutés qu'au passage à `succeeded`, une seule fois (idempotence sur la référence de paiement).
 - **RG-F6-2** : le fournisseur de paiement est une interface (`PaymentProvider`) avec au minimum `createCheckout()` et `handleWebhook()`, pour brancher FedaPay ou KkiaPay sans toucher au reste du code.
 - **RG-F6-3** : le fournisseur `mock` est désactivé automatiquement en production dès qu'un vrai fournisseur est configuré (variable `PAYMENT_PROVIDER`).
@@ -283,15 +283,25 @@ Valeurs de départ proposées :
 | Score exact | 3 |
 | Match complet (les 4 marchés et l'analyse) | 7 |
 
-### Packs de recharge
+### Formules d'abonnement (décision du porteur du 01/12/2026)
 
-Les packs sont gérés dans `credit_packs`. Valeurs de départ, à remplacer par vos vrais prix :
+Les **packs de recharge sont abandonnés** (anciens prix : Starter 1 000 F = 10 crédits, Basic 2 500 F = 25, Premium 5 000 F = 50, Pro 10 000 F = 110, VIP 20 000 F = 250). Ils sont remplacés par 4 abonnements de **30 jours** :
 
-| Pack | Crédits | Bonus | Prix (XOF) |
-|---|---|---|---|
-| Découverte | 10 | 0 | 1 000 |
-| Standard | 25 | 3 | 2 500 |
-| Premium | 60 | 10 | 5 000 |
+| Formule | Prix (XOF, 30 jours) | Niveau IA | Catégories de pronostics | Crédits |
+|---|---|---|---|---|
+| STARTER | 2 000 | Essentiel : forme récente, confrontations simples, statistiques essentielles, buts (basique), justification courte, confiance | Classiques | Modalités à trancher (quota ou accès) |
+| STANDARD | 3 500 | Intermédiaire : + attaque / défense, confrontations approfondies, comparaisons, buts / corners / cartons, statistiques enrichies, justification détaillée | Classiques, Premium | Modalités à trancher |
+| PREMIUM | 5 000 | Avancé : + joueurs (si données), blessures et suspensions confirmées, tactique, multi-marchés, forces / faiblesses, incohérences statistiques, sélections exclusives | Classiques, Premium, VIP | Modalités à trancher |
+| ILLIMITÉ | 7 000 | Expert : toutes les capacités, analyses multi-marchés et tactiques approfondies, historiques et performances | Classiques, Premium, VIP | **Aucune consommation de crédits** ; limites anti-abus raisonnables |
+
+Règles fixées :
+- **Aucune formule n'est privée de génération IA** ; la formule supérieure **approfondit** l'analyse, elle ne fabrique jamais une meilleure probabilité de réussite.
+- Les droits sont **contrôlés côté serveur** à partir de l'abonnement actif ; jamais à partir de l'interface.
+- L'IA n'utilise que des données vérifiables, signale les données manquantes, distingue probabilité et certitude, ne garantit jamais un résultat.
+- Les coûts IA sont mesurés par utilisateur et par formule ; le mode « illimité » reste soumis à des limites techniques et au budget API.
+- Paiement Mobile Money : pas de prélèvement automatique, renouvellement manuel avec rappel avant l'échéance.
+
+Analyse détaillée, équivalences avec l'ancien modèle et décisions encore ouvertes : `docs/ANALYSE-TARIFS-ABONNEMENTS.md`.
 
 ### Autres paramètres (`app_settings`)
 
@@ -716,12 +726,16 @@ Le MVP se construit en 13 phases (de 0 à 12), chacune liée à un prompt Claude
 6. **Compétitions supplémentaires** : Ligue des champions, Ligue Europa, championnats africains.
 7. **Applications Android et iOS.**
 8. **Modèle statistique maison** combiné à l'IA, pour améliorer la précision.
-9. **Parrainage, abonnements, codes promo.**
+9. **Parrainage, codes promo.** *(Les abonnements entrent dans le périmètre : décision du porteur du 01/12/2026.)*
 
 ### Points ouverts à trancher
 
 - [ ] Tarification définitive : prix par pronostic, prix du match complet, et mode proposé (`per_market`, `per_match` ou les deux).
-- [ ] Contenu et prix en XOF des packs de recharge.
+- [x] ~~Contenu et prix en XOF des packs de recharge.~~ Remplacé le 01/12/2026 par les abonnements (§ 6).
+- [ ] Abonnements : quota mensuel inclus ou accès libre pour STARTER, STANDARD et PREMIUM ; quotas éventuels.
+- [ ] Abonnements : répartition des types de pronostics entre les catégories Classiques, Premium et VIP.
+- [ ] Abonnements : une seule analyse IA complète par match, affichée selon la formule (recommandé) ou une analyse par niveau.
+- [ ] Abonnements : règle pour un match annulé (pronostic non décompté) et changement de formule en cours de mois.
 - [ ] Rendre publics les pronostics après la fin du match (RG-F4-4) : oui ou non.
 - [ ] Ajouter la Ligue des champions dès le MVP (une simple activation dans l'admin).
 - [ ] Choisir FedaPay ou KkiaPay pour le Mobile Money.
