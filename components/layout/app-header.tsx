@@ -34,17 +34,17 @@ export function AppHeader({
             <Link
               href="/recharger"
               className="flex h-9 items-center gap-1.5 rounded-full bg-[#c9f13e] px-3 text-sm font-semibold text-[#000] tabular-nums transition-colors hover:bg-[#d6f84f] pointer-coarse:h-11"
-              aria-label={`Abonnement ${plan.name} : ${plan.remaining === null ? "pronostics illimités" : `${plan.remaining} pronostics restants`}`}
+              aria-label={plan.remaining === null ? `Abonnement ${plan.name} : pronostics illimités` : `${plan.remaining} crédits de packs disponibles`}
             >
               <SparklesIcon className="size-4" aria-hidden />
-              <span className="hidden sm:inline">{plan.name}</span>
+              <span className="hidden sm:inline">{plan.remaining === null ? plan.name : "Crédits"}</span>
               <span>{plan.remaining === null ? "∞" : plan.remaining}</span>
             </Link>
           ) : balance !== null && balance > 0 ? (
             <Link
               href="/recharger"
               className="flex h-9 items-center gap-1.5 rounded-full bg-[#c9f13e] px-3 text-sm font-semibold text-[#000] tabular-nums transition-colors hover:bg-[#d6f84f] pointer-coarse:h-11"
-              aria-label={`Solde : ${formatCredits(balance)}. Voir les abonnements`}
+              aria-label={`Solde : ${formatCredits(balance)}. Voir les offres`}
             >
               <CoinsIcon className="size-4" aria-hidden />
               {balance}
@@ -56,7 +56,7 @@ export function AppHeader({
               className="flex h-9 items-center gap-1.5 rounded-full bg-[#c9f13e] px-3 text-sm font-semibold text-[#000] transition-colors hover:bg-[#d6f84f] pointer-coarse:h-11"
             >
               <SparklesIcon className="size-4" aria-hidden />
-              S&apos;abonner
+              Offres
             </Link>
           )}
           <ThemeToggle />

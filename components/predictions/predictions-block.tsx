@@ -6,12 +6,11 @@ import { RESULT_BADGE_CLASSES } from "@/components/settle/result-badge";
 import { confidenceLabel } from "@/lib/credits/labels";
 import type { FixturePredictions, MarketView } from "@/lib/credits/schemas";
 import {
+  AI_LEVELS,
   CATEGORY_LABELS,
   MIN_PLAN_FOR_CATEGORY,
   PLAN_LABELS,
   depthLabel,
-  isPlanCode,
-  quotaLabel,
   type Category,
 } from "@/lib/subscriptions/levels";
 import { cn } from "@/lib/utils";
@@ -107,7 +106,10 @@ function LockedPreview() {
 
 const unlockClasses = "h-10 w-full";
 
-/** Invitation à s'abonner quand le pronostic n'est pas inclus (ni payable en crédits déjà acquis). */
+/** Niveau minimal (rang) de pack qui couvre chaque catégorie. */
+const CATEGORY_RANK: Record<Category, number> = { classic: 0, premium: 1, vip: 2 };
+
+/** Invitation à acheter un pack quand le pronostic n'est pas payable (ni en crédits déjà acquis). */
 function SubscribeHint({ fixtureId, category, reason }: { fixtureId: number; category: Category; reason: string }) {
   return (
     <div className="space-y-2">
@@ -116,7 +118,7 @@ function SubscribeHint({ fixtureId, category, reason }: { fixtureId: number; cat
         href={`/recharger?next=${encodeURIComponent(`/matchs/${fixtureId}`)}`}
         className={cn(buttonVariants({ variant: "outline", size: "sm" }), unlockClasses)}
       >
-        Inclus dès {PLAN_LABELS[MIN_PLAN_FOR_CATEGORY[category]]}
+        Inclus dès le pack {PLAN_LABELS[MIN_PLAN_FOR_CATEGORY[category]]}
       </Link>
     </div>
   );
@@ -125,16 +127,16 @@ function SubscribeHint({ fixtureId, category, reason }: { fixtureId: number; cat
 export function PredictionsBlock({ fixtureId, homeName, awayName, data, balance, upcoming }: Props) {
   const bundle = data.match_bundle;
   const sub = data.subscription ?? null;
-  const quotaRemaining = sub ? sub.quota_remaining : null;
+  const quotaRemaining = sub && !sub.unlimited ? sub.credits : null;
   const bundleIncluded = bundle.included === true;
   const bundleByCredits = bundle.purchasable && bundle.price !== null && balance >= bundle.price;
   const showBundle = bundle.offered && !bundle.unlocked && data.markets.length > 0 && (bundleIncluded || bundle.price !== null);
   const reasonFor = (category: Category) =>
     !sub
-      ? "Accessible avec un abonnement PRONEX IA."
-      : sub.categories.includes(category)
-        ? "Vous avez utilisé tous les pronostics inclus ce mois-ci."
-        : `Catégorie ${CATEGORY_LABELS[category]} : non incluse dans votre formule ${isPlanCode(sub.plan_code) ? PLAN_LABELS[sub.plan_code] : ""}.`;
+      ? "Accessible avec un pack de crédits ou l'abonnement Illimité."
+      : AI_LEVELS.indexOf(sub.ai_level) >= CATEGORY_RANK[category]
+        ? "Crédits de pack insuffisants : rechargez un pack."
+        : `Catégorie ${CATEGORY_LABELS[category]} : non incluse dans vos packs.`;
 
   return (
     <section aria-labelledby="pronex-ai" className="space-y-4">
@@ -149,9 +151,11 @@ export function PredictionsBlock({ fixtureId, homeName, awayName, data, balance,
               ? "Vous avez débloqué le match complet."
               : data.is_finished
                 ? "Match terminé : les pronostics sont visibles par tous."
-                : sub
-                  ? `Abonnement ${isPlanCode(sub.plan_code) ? PLAN_LABELS[sub.plan_code] : ""} : ${quotaLabel(sub.quota_remaining, sub.quota_total).toLowerCase()}.`
-                  : "Analyses PRONEX AI : accessibles avec un abonnement."}
+                : sub?.unlimited
+                  ? "Abonnement Illimité : tous les pronostics, sans consommer de crédits."
+                  : sub
+                    ? `${sub.credits} crédit${sub.credits > 1 ? "s" : ""} de pack disponible${sub.credits > 1 ? "s" : ""} (6 par pronostic).`
+                    : "Analyses PRONEX AI : accessibles avec un pack de crédits ou l'abonnement Illimité."}
           </p>
         </div>
         <span className="text-xs text-muted-foreground">{data.markets.length} pronostics</span>
@@ -171,10 +175,10 @@ export function PredictionsBlock({ fixtureId, homeName, awayName, data, balance,
               <p className="text-sm text-muted-foreground">Les {data.markets.length} pronostics et l&apos;analyse du match.</p>
               <p className="text-sm text-muted-foreground">
                 {bundleIncluded
-                  ? "Inclus dans votre abonnement (catégorie VIP)."
+                  ? "Inclus dans votre abonnement Illimité."
                   : bundleByCredits && bundle.price !== null
                     ? `${formatCredits(bundle.price)} avec vos crédits déjà acquis.`
-                    : `Catégorie VIP : incluse dès la formule ${PLAN_LABELS.PREMIUM}.`}
+                    : "Réservé à l'abonnement Illimité."}
               </p>
             </div>
             {bundleIncluded || bundleByCredits ? (
@@ -192,7 +196,7 @@ export function PredictionsBlock({ fixtureId, homeName, awayName, data, balance,
               />
             ) : (
               <Link href={`/recharger?next=${encodeURIComponent(`/matchs/${fixtureId}`)}`} className={cn(buttonVariants({ variant: "hero" }), "h-11 px-5")}>
-                Voir les abonnements
+                Voir l&apos;abonnement Illimité
               </Link>
             )}
           </div>
@@ -241,7 +245,8 @@ export function PredictionsBlock({ fixtureId, homeName, awayName, data, balance,
                     balance={balance}
                     included
                     quotaRemaining={quotaRemaining}
-                    buttonLabel="Débloquer · inclus"
+                    packCost={market.pack_cost ?? 0}
+                    buttonLabel={market.pack_cost ? `Débloquer · ${market.pack_cost} crédits de pack` : "Débloquer · inclus"}
                     className={unlockClasses}
                   />
                 ) : market.purchasable && market.price !== null && balance >= market.price ? (

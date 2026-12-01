@@ -69,7 +69,7 @@ export default async function PortefeuillePage({ searchParams }: PageProps<"/por
         <div className="flex flex-wrap gap-2">
           <Link href="/recharger?next=/portefeuille" className={buttonVariants({ variant: "hero" })}>
             <CoinsIcon aria-hidden />
-            Abonnements
+            Packs et abonnement
           </Link>
           <Link href="/portefeuille/recus" className={buttonVariants({ variant: "outline" })}>
             <ReceiptTextIcon aria-hidden />

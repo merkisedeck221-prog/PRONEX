@@ -1338,3 +1338,10 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - Migration `20261202090000_subscriptions.sql` : appliquée et vérifiée sur la base de test ; essai annulé concluant en production (partie schéma) et signatures identiques ; **à appliquer en production juste après la fusion** (le code lit les nouvelles tables).
 - Tests : lint, typecheck, 424 tests, build ; scénarios par niveau, concurrence, contournements et paiement en SQL sur la base de test ; pages vérifiées dans le navigateur (build local en mode production).
 - Dettes : paiement réel, rappel avant échéance, suivi du partage de compte ILLIMITÉ, libellés « pack » restants dans la fiche utilisateur admin.
+
+## Packs à niveau + abonnement Illimité (01/12/2026, décision finale)
+
+- Le porteur a précisé (captures d'écran) que Starter, Standard et Premium sont des **packs de crédits** et que seul Illimité (7 000 F) est un abonnement mensuel. Réponses : 6 crédits par pronostic, 3 / 5 / 7 pronostics (18 / 30 / 42 crédits), niveau propre à chaque pack, crédits valables 30 jours, pas de match complet avec les packs.
+- Migration `20261202100000_credit_pack_lots.sql` (après `20261202090000_subscriptions.sql`) : appliquée et vérifiée sur la base de test (corps des 11 fonctions identiques au fichier), scénarios par pack, concurrence (1 seul déblocage sur 30), paiement, annulation, expiration et contournements testés ; essai annulé en production avant fusion.
+- Interface : page « Packs et abonnement » (`/recharger`), en-tête (crédits de packs ou ∞), tableau de bord, carte pronostic (« Débloquer · 6 crédits de pack »), admin `/admin/abonnements` (crédits, coût par pronostic, crédits expirés), landing, CGU § 4.
+- **Les deux migrations sont à appliquer en production juste après la fusion.**

@@ -11,7 +11,7 @@ import { getWalletBalance } from "@/lib/credits/queries";
 import { getOwnTopup } from "@/lib/payments/queries";
 import { topupIdSchema } from "@/lib/payments/schemas";
 import { getMySubscriptions } from "@/lib/subscriptions/queries";
-import { isPlanCode, PLAN_LABELS } from "@/lib/subscriptions/levels";
+import { PLAN_LABELS, isPlanCode, isSubscriptionPlan, offerLabel } from "@/lib/subscriptions/levels";
 import { formatDateTime, resolveTimezone } from "@/lib/utils/dates";
 import { formatCredits } from "@/lib/utils/format";
 import { AutoRefresh } from "./auto-refresh";
@@ -50,9 +50,10 @@ export default async function TopupResultPage({ searchParams }: PageProps<"/rech
   const [topup, balance, mine] = await Promise.all([getOwnTopup(user.id, id.data), getWalletBalance(user.id), getMySubscriptions(user.id)]);
   if (!topup) notFound();
   const isSubscription = topup.kind === "subscription";
+  const isPack = isSubscription && !isSubscriptionPlan(topup.plan_code);
   const planName = isPlanCode(topup.plan_code) ? PLAN_LABELS[topup.plan_code] : "";
   const timezone = resolveTimezone(user.profile.timezone);
-  const activated = [mine.current, ...mine.upcoming].find((s) => s && s.plan_code === topup.plan_code) ?? null;
+  const activated = [mine.current, ...mine.upcoming, ...mine.packs].find((s) => s && s.plan_code === topup.plan_code) ?? null;
 
   const next = safeNextPath(query.next, "/portefeuille");
 
@@ -62,16 +63,24 @@ export default async function TopupResultPage({ searchParams }: PageProps<"/rech
       <Card>
         <CardHeader className="items-center text-center">
           <StatusIcon status={topup.status} />
-          <CardDescription>{isSubscription ? `Abonnement ${planName}` : `Pack ${topup.pack?.name ?? ""}`}</CardDescription>
+          <CardDescription>{isSubscription ? offerLabel(topup.plan_code) : `Pack ${topup.pack?.name ?? ""}`}</CardDescription>
           <CardTitle>
             <h1 className="text-2xl font-bold">
-              {isSubscription && topup.status === "succeeded" ? "Abonnement activé" : TITLES[topup.status]}
+              {isSubscription && topup.status === "succeeded" ? (isPack ? "Pack activé" : "Abonnement activé") : TITLES[topup.status]}
             </h1>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
           {topup.status === "succeeded" ? (
-            isSubscription ? (
+            isPack ? (
+              <p>
+                Votre pack {planName} est actif
+                {activated && activated.quota_total !== null
+                  ? ` : ${activated.quota_total} crédits valables jusqu'au ${formatDateTime(activated.ends_at, timezone)}`
+                  : ""}
+                .
+              </p>
+            ) : isSubscription ? (
               <p>
                 Votre abonnement {planName} est actif
                 {activated ? ` du ${formatDateTime(activated.starts_at, timezone)} au ${formatDateTime(activated.ends_at, timezone)}` : ""}.
@@ -80,9 +89,9 @@ export default async function TopupResultPage({ searchParams }: PageProps<"/rech
               <p>{formatCredits(topup.credits)} ont été ajoutés à votre compte.</p>
             )
           ) : topup.status === "failed" ? (
-            <p>Le paiement n&apos;a pas abouti. {isSubscription ? "Aucun abonnement n'a été activé." : "Aucun crédit n'a été ajouté."}</p>
+            <p>Le paiement n&apos;a pas abouti. {isSubscription ? (isPack ? "Aucun pack n'a été activé." : "Aucun abonnement n'a été activé.") : "Aucun crédit n'a été ajouté."}</p>
           ) : topup.status === "cancelled" ? (
-            <p>Vous avez annulé le paiement. {isSubscription ? "Aucun abonnement n'a été activé." : "Aucun crédit n'a été ajouté."}</p>
+            <p>Vous avez annulé le paiement. {isSubscription ? (isPack ? "Aucun pack n'a été activé." : "Aucun abonnement n'a été activé.") : "Aucun crédit n'a été ajouté."}</p>
           ) : (
             <AutoRefresh />
           )}

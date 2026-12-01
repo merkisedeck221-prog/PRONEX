@@ -8,7 +8,7 @@ export async function listActivePlans(): Promise<Plan[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("subscription_plans")
-    .select("code, name, price_xof, duration_days, ai_level, categories, monthly_quota, daily_unlock_limit, description, sort_order")
+    .select("code, name, price_xof, duration_days, ai_level, categories, monthly_quota, kind, unit_cost, daily_unlock_limit, description, sort_order")
     .eq("is_active", true)
     .order("sort_order");
   if (error) throw new Error(`Formules indisponibles : ${error.message}`);
@@ -18,22 +18,37 @@ export async function listActivePlans(): Promise<Plan[]> {
   });
 }
 
-export type MySubscriptions = { current: Subscription | null; upcoming: Subscription[] };
+export type MySubscriptions = {
+  /** Abonnement Illimité en cours. */
+  current: Subscription | null;
+  /** Abonnements Illimité achetés d'avance (ils commencent à la fin du précédent). */
+  upcoming: Subscription[];
+  /** Packs valables (non expirés) qui ont encore des crédits, le plus proche de l'expiration d'abord. */
+  packs: Subscription[];
+  /** Total des crédits de packs utilisables. */
+  packCredits: number;
+};
 
-/** Abonnement en cours et abonnements à venir de l'utilisateur (RLS : les siens uniquement). */
+/** Packs et abonnements de l'utilisateur (RLS : les siens uniquement). */
 export async function getMySubscriptions(userId: string): Promise<MySubscriptions> {
   const supabase = await createClient();
   const now = new Date().toISOString();
   const { data } = await supabase
     .from("subscriptions")
-    .select("id, plan_code, ai_level, categories, quota_total, quota_used, starts_at, ends_at")
+    .select("id, plan_code, kind, unit_cost, ai_level, categories, quota_total, quota_used, starts_at, ends_at")
     .eq("user_id", userId)
     .gt("ends_at", now)
-    .order("starts_at");
+    .order("ends_at");
   const rows = (data ?? []).flatMap((row) => {
     const parsed = subscriptionSchema.safeParse(row);
     return parsed.success ? [parsed.data] : [];
   });
-  const current = rows.filter((s) => s.starts_at <= now).at(-1) ?? null;
-  return { current, upcoming: rows.filter((s) => s.starts_at > now) };
+  const subs = rows.filter((s) => s.kind === "subscription").sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const packs = rows.filter((s) => s.kind === "pack" && s.starts_at <= now && (s.quota_total ?? 0) - s.quota_used > 0);
+  return {
+    current: subs.filter((s) => s.starts_at <= now).at(-1) ?? null,
+    upcoming: subs.filter((s) => s.starts_at > now),
+    packs,
+    packCredits: packs.reduce((sum, s) => sum + Math.max(0, (s.quota_total ?? 0) - s.quota_used), 0),
+  };
 }

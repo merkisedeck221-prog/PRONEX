@@ -172,7 +172,7 @@ export function GeneratePanel({ fixtureId, options, balance, activeRequestId }: 
               <AlertDialogTitle>Générer : {option?.label}</AlertDialogTitle>
               <AlertDialogDescription render={<div />}>
                 {option?.included ? (
-                  <p className="mt-2 text-sm">Inclus dans votre abonnement : décompté seulement si l&apos;analyse réussit.</p>
+                  <p className="mt-2 text-sm">Payé avec vos packs (6 crédits) ou votre abonnement Illimité : rendu si l&apos;analyse échoue.</p>
                 ) : (
                 <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
                   <dt>Coût (réservé, débité si l&apos;analyse réussit)</dt>
@@ -202,7 +202,7 @@ export function GeneratePanel({ fixtureId, options, balance, activeRequestId }: 
               <AlertDialogCancel disabled={busy}>Fermer</AlertDialogCancel>
               {insufficient || (phase.kind === "error" && phase.recharge) ? (
                 <Link href={rechargeHref} className={buttonVariants()}>
-                  Voir les abonnements
+                  Voir les offres
                 </Link>
               ) : (
                 <Button onClick={confirm} disabled={busy}>

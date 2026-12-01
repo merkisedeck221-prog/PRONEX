@@ -16,10 +16,12 @@ export type UnlockSuccess = {
   ok: true;
   newBalance: number;
   creditsSpent: number;
-  /** « subscription » : inclus dans l'abonnement (aucun crédit débité). */
+  /** « subscription » : payé par un pack ou l'abonnement Illimité ; « credits » : anciens crédits du portefeuille. */
   via: "subscription" | "credits";
-  /** Pronostics restants dans l'abonnement (null = illimité ou sans objet). */
+  /** Crédits restants dans le pack utilisé (null = abonnement Illimité ou sans objet). */
   quotaRemaining: number | null;
+  /** Crédits de pack débités. */
+  packCreditsSpent: number;
 };
 export type UnlockOutcome = UnlockSuccess | (CreditFailure & { price?: number; balance?: number });
 
@@ -33,6 +35,7 @@ export function parseUnlockResult(data: unknown): UnlockOutcome {
       creditsSpent: parsed.data.credits_spent,
       via: parsed.data.via ?? "credits",
       quotaRemaining: parsed.data.quota_remaining ?? null,
+      packCreditsSpent: parsed.data.pack_credits_spent ?? 0,
     };
   }
   const { code, message, price, balance } = parsed.data;

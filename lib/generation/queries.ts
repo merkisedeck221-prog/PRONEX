@@ -37,8 +37,8 @@ export async function getGenerationOffer(userId: string, fixtureId: number, kick
       .limit(1),
     getMySubscriptions(userId),
   ]);
-  const sub = mine.current;
-  const quotaLeft = sub && (sub.quota_total === null || sub.quota_used < sub.quota_total);
+  // Indicatif (la base choisit le pack au moment de la demande) : abonnement Illimité ou pack avec assez de crédits.
+  const lots = [...(mine.current ? [mine.current] : []), ...mine.packs.filter((p) => (p.quota_total ?? 0) - p.quota_used >= p.unit_cost)];
   const setting = (key: string) => settings?.find((s) => s.key === key)?.value;
   const enabled = setting("on_demand_generation_enabled") !== false;
   const windowValue = Number(setting("on_demand_window_hours"));
@@ -52,7 +52,9 @@ export async function getGenerationOffer(userId: string, fixtureId: number, kick
   const options: GenerationOption[] = [];
   candidates.forEach((c, i) => {
     const p = prices[i];
-    const included = Boolean(sub && quotaLeft && (sub.categories as string[]).includes(c.category));
+    const included = lots.some(
+      (lot) => (lot.categories as string[]).includes(c.category) && (c.marketCode !== null || lot.kind === "subscription"),
+    );
     if (p.ok) options.push({ marketCode: c.marketCode, label: c.label, price: p.price, included });
   });
 

@@ -283,27 +283,27 @@ Valeurs de départ proposées :
 | Score exact | 3 |
 | Match complet (les 4 marchés et l'analyse) | 7 |
 
-### Formules d'abonnement (décision du porteur du 01/12/2026)
+### Packs de crédits et abonnement Illimité (décision du porteur du 01/12/2026)
 
-Les **packs de recharge sont abandonnés** (anciens prix : Starter 1 000 F = 10 crédits, Basic 2 500 F = 25, Premium 5 000 F = 50, Pro 10 000 F = 110, VIP 20 000 F = 250). Ils sont remplacés par 4 abonnements de **30 jours** :
+Les anciens packs (Starter 1 000 F = 10 crédits, Basic 2 500 F = 25, Premium 5 000 F = 50, Pro 10 000 F = 110, VIP 20 000 F = 250) sont **abandonnés**. Ils sont remplacés par :
 
-| Formule | Prix (XOF, 30 jours) | Niveau IA | Catégories de pronostics | Crédits |
-|---|---|---|---|---|
-| STARTER | 2 000 | Essentiel : forme récente, confrontations simples, statistiques essentielles, buts (basique), justification courte, confiance | Classiques | 10 pronostics / mois (limite 20 / jour) |
-| STANDARD | 3 500 | Intermédiaire : + attaque / défense, confrontations approfondies, comparaisons, buts / corners / cartons, statistiques enrichies, justification détaillée | Classiques, Premium | 17 pronostics / mois (limite 30 / jour) |
-| PREMIUM | 5 000 | Avancé : + joueurs (si données), blessures et suspensions confirmées, tactique, multi-marchés, forces / faiblesses, incohérences statistiques, sélections exclusives | Classiques, Premium, VIP | 25 pronostics / mois (limite 40 / jour) |
-| ILLIMITÉ | 7 000 | Expert : toutes les capacités, analyses multi-marchés et tactiques approfondies, historiques et performances | Classiques, Premium, VIP | **Aucune consommation de crédits** ; limites anti-abus raisonnables |
+| Offre | Prix (XOF) | Nature | Crédits | Niveau IA | Catégories |
+|---|---|---|---|---|---|
+| STARTER | 2 000 | Pack de crédits | 18 (3 pronostics) | Essentiel : forme récente, confrontations simples, statistiques essentielles, buts (basique), justification courte, confiance | Classiques |
+| STANDARD | 3 500 | Pack de crédits | 30 (5 pronostics) | Intermédiaire : + attaque / défense, confrontations approfondies, comparaisons, buts / corners / cartons, justification détaillée | Classiques, Premium |
+| PREMIUM | 5 000 | Pack de crédits | 42 (7 pronostics) | Avancé : + joueurs (si données), blessures et suspensions confirmées, tactique, multi-marchés, forces / faiblesses | Classiques, Premium, VIP |
+| ILLIMITÉ | 7 000 / 30 jours | **Abonnement mensuel** | aucun crédit consommé | Expert : toutes les capacités | Toutes + match complet ; limite quotidienne anti-abus |
 
 Règles fixées :
-- **Aucune formule n'est privée de génération IA** ; la formule supérieure **approfondit** l'analyse, elle ne fabrique jamais une meilleure probabilité de réussite.
-- Les droits sont **contrôlés côté serveur** à partir de l'abonnement actif ; jamais à partir de l'interface.
-- L'IA n'utilise que des données vérifiables, signale les données manquantes, distingue probabilité et certitude, ne garantit jamais un résultat.
-- Les coûts IA sont mesurés par utilisateur et par formule ; le mode « illimité » reste soumis à des limites techniques et au budget API.
-- Paiement Mobile Money : pas de prélèvement automatique, renouvellement manuel avec rappel avant l'échéance.
+- **1 pronostic débloqué = 6 crédits** de pack ; les crédits d'un pack sont **valables 30 jours** après l'achat ; chaque pack garde son niveau et ses catégories ; plusieurs packs peuvent coexister (les crédits qui expirent le plus tôt sont utilisés d'abord).
+- Le **match complet** n'est proposé qu'avec l'abonnement ILLIMITÉ.
+- Catégories : Classiques (1N2, double chance, BTTS, plus/moins 1,5 / 2,5 / 3,5), Premium (score exact, mi-temps, mi-temps / fin de match, handicap, corners, cartons), VIP (combiné).
+- **Une analyse IA complète par match**, affichée plus ou moins en détail selon le niveau ; un niveau supérieur **approfondit** l'analyse, il ne fabrique jamais une meilleure probabilité de réussite.
+- Droits **contrôlés côté serveur** ; données vérifiables uniquement, données manquantes signalées, aucune garantie de résultat.
+- Match annulé ou reporté de plus de 48 h : crédits rendus au pack d'origine (s'il est encore valable).
+- Coûts IA mesurés par offre (administration) ; paiement Mobile Money sans prélèvement automatique.
 
-Décisions appliquées au développement (01/12/2026, recommandations de l'analyse, modifiables dans l'administration) : quota mensuel inclus (10 / 17 / 25, ILLIMITÉ sans quota, limite quotidienne 60) ; **une analyse complète par match**, affichée plus ou moins en détail selon la formule ; catégories Classiques (1N2, double chance, BTTS, plus/moins 1,5 / 2,5 / 3,5), Premium (score exact, mi-temps, mi-temps / fin de match, handicap, corners, cartons), VIP (combiné, match complet) ; un nouvel abonnement commence à la fin du précédent ; match annulé = unité de quota rendue ; crédits déjà acquis toujours utilisables.
-
-Analyse et équivalences : `docs/ANALYSE-TARIFS-ABONNEMENTS.md`. Réalisation et tests : `docs/RAPPORT-ABONNEMENTS.md`.
+Analyse : `docs/ANALYSE-TARIFS-ABONNEMENTS.md`. Réalisation et tests : `docs/RAPPORT-ABONNEMENTS.md`.
 
 ### Autres paramètres (`app_settings`)
 

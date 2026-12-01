@@ -14,22 +14,30 @@ const planSchema = z.object({
   code: z.enum(PLAN_CODES),
   name: z.string().trim().min(2, "Nom trop court.").max(40),
   price_xof: z.coerce.number().int().min(1, "Prix en XOF positif.").max(10_000_000),
-  // Vide = illimité (formule sans quota mensuel).
+  // Pack : crédits du pack. Ignoré pour l'abonnement Illimité (aucun crédit).
   monthly_quota: z.preprocess((v) => (v === "" || v === null || v === undefined ? null : v), z.coerce.number().int().min(1).max(100_000).nullable()),
+  // Pack : crédits débités par pronostic. Ignoré pour l'abonnement Illimité.
+  unit_cost: z.preprocess((v) => (v === "" || v === null || v === undefined ? null : v), z.coerce.number().int().min(1).max(1000).nullable()),
   daily_unlock_limit: z.coerce.number().int().min(1, "Au moins 1 par jour.").max(1000),
   is_active: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
 });
 
 /**
- * Réglage d'une formule (prix, quota, limite quotidienne, activation). Les
- * abonnements DÉJÀ achetés gardent leurs conditions (figées à l'achat) ; les
- * catégories et le niveau d'analyse d'une formule ne se changent pas ici.
+ * Réglage d'une offre (prix, crédits du pack, coût d'un pronostic, limite
+ * quotidienne, activation). Les packs et abonnements DÉJÀ achetés gardent leurs
+ * conditions (figées à l'achat) ; catégories, niveau et nature (pack /
+ * abonnement) ne se changent pas ici.
  */
 export async function savePlanAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
   await requireAdmin();
   const input = planSchema.safeParse(Object.fromEntries(formData));
   if (!input.success) return failure(input.error.issues[0]?.message ?? "Formule invalide.");
-  const { code, ...values } = input.data;
+  const { code, unit_cost, monthly_quota, ...rest } = input.data;
+  const isSubscription = code === "UNLIMITED";
+  if (!isSubscription && (monthly_quota === null || unit_cost === null)) return failure("Un pack a besoin de crédits et d'un coût par pronostic.");
+  if (!isSubscription && monthly_quota !== null && unit_cost !== null && monthly_quota < unit_cost)
+    return failure("Le pack doit contenir au moins un pronostic.");
+  const values = { ...rest, monthly_quota: isSubscription ? null : monthly_quota, unit_cost: isSubscription ? 0 : (unit_cost ?? 6) };
   const supabase = await createClient();
   const { data: before } = await supabase.from("subscription_plans").select("*").eq("code", code).maybeSingle();
   if (!before) return failure("Formule introuvable.");
@@ -37,7 +45,7 @@ export async function savePlanAction(_prev: AdminActionState, formData: FormData
   if (error) return failure(error.message);
   await logAdminAction(supabase, { action: "update_subscription_plan", entity: "subscription_plans", entityId: code, before, after: values });
   revalidatePath(PATH);
-  return success("Formule enregistrée. Les abonnements en cours gardent leurs conditions.");
+  return success("Offre enregistrée. Les packs et abonnements déjà achetés gardent leurs conditions.");
 }
 
 const grantSchema = z.object({
@@ -46,7 +54,7 @@ const grantSchema = z.object({
   reason: z.string().trim().min(3, "Un motif est obligatoire.").max(500),
 });
 
-/** Attribution d'un abonnement sans paiement (essai, geste commercial) : journalisée en base. */
+/** Attribution d'un pack ou de l'abonnement sans paiement (essai, geste commercial) : journalisée en base. */
 export async function grantSubscriptionAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
   await requireAdmin();
   const input = grantSchema.safeParse(Object.fromEntries(formData));

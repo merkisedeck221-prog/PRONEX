@@ -27,10 +27,12 @@ type Props = {
   price: number;
   balance: number;
   buttonLabel: string;
-  /** Inclus dans l'abonnement actif (calculé par la base) : aucun crédit débité. */
+  /** Payable par un pack ou l'abonnement Illimité (calculé par la base). */
   included?: boolean;
-  /** Pronostics restants dans l'abonnement (null = illimité). */
+  /** Crédits de packs disponibles (null = abonnement Illimité). */
   quotaRemaining?: number | null;
+  /** Crédits de pack qui seront débités (0 = abonnement Illimité). */
+  packCost?: number;
   variant?: "default" | "outline" | "hero";
   /** Classes du bouton déclencheur (mise en forme uniquement). */
   className?: string;
@@ -47,6 +49,7 @@ export function UnlockButton({
   buttonLabel,
   included = false,
   quotaRemaining = null,
+  packCost = 0,
   variant = "default",
   className,
 }: Props) {
@@ -65,7 +68,9 @@ export function UnlockButton({
       if (result.ok) {
         toast.success(
           result.via === "subscription"
-            ? `Débloqué : ${label}. Inclus dans votre abonnement${result.quotaRemaining !== null ? ` (${result.quotaRemaining} restant${result.quotaRemaining > 1 ? "s" : ""})` : ""}.`
+            ? result.packCreditsSpent > 0
+              ? `Débloqué : ${label}. ${result.packCreditsSpent} crédits de pack utilisés${result.quotaRemaining !== null ? ` (${result.quotaRemaining} restant${result.quotaRemaining > 1 ? "s" : ""} dans ce pack)` : ""}.`
+              : `Débloqué : ${label}. Inclus dans votre abonnement Illimité.`
             : `Débloqué : ${label}. ${formatCredits(result.creditsSpent)} dépensé${result.creditsSpent > 1 ? "s" : ""}, nouveau solde : ${formatCredits(result.newBalance)}.`,
         );
         setOpen(false);
@@ -94,10 +99,9 @@ export function UnlockButton({
           <AlertDialogDescription render={<div />}>
             {included ? (
               <p className="mt-2 text-sm">
-                Inclus dans votre abonnement.{" "}
-                {quotaRemaining === null
-                  ? "Votre formule est illimitée."
-                  : `Il vous restera ${Math.max(0, quotaRemaining - 1)} pronostic${quotaRemaining - 1 > 1 ? "s" : ""} ce mois-ci.`}
+                {packCost === 0 || quotaRemaining === null
+                  ? "Inclus dans votre abonnement Illimité : aucun crédit utilisé."
+                  : `${packCost} crédits de pack seront utilisés. Il vous restera ${Math.max(0, quotaRemaining - packCost)} crédit${quotaRemaining - packCost > 1 ? "s" : ""} de pack.`}
               </p>
             ) : (
               <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
@@ -112,7 +116,7 @@ export function UnlockButton({
           </AlertDialogDescription>
         </AlertDialogHeader>
         {insufficient ? (
-          <p className="text-sm text-destructive">Abonnez-vous pour accéder à ce pronostic.</p>
+          <p className="text-sm text-destructive">Achetez un pack de crédits ou l&apos;abonnement Illimité pour accéder à ce pronostic.</p>
         ) : error ? (
           <p className="text-sm text-destructive" role="alert">
             {error.message}
@@ -122,11 +126,11 @@ export function UnlockButton({
           <AlertDialogCancel disabled={pending}>Annuler</AlertDialogCancel>
           {insufficient || error?.subscribe ? (
             <Link href={subscribeHref} className={buttonVariants()}>
-              Voir les abonnements
+              Voir les offres
             </Link>
           ) : (
             <Button onClick={confirm} disabled={pending}>
-              {pending ? "Déblocage…" : included ? "Utiliser mon abonnement" : `Confirmer (${formatCredits(price)})`}
+              {pending ? "Déblocage…" : included ? (packCost > 0 ? `Utiliser ${packCost} crédits` : "Utiliser mon abonnement") : `Confirmer (${formatCredits(price)})`}
             </Button>
           )}
         </AlertDialogFooter>

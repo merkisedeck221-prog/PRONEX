@@ -10,10 +10,14 @@ import {
   aiLevelLabel,
   depthLabel,
   isPlanCode,
+  isSubscriptionPlan,
+  offerLabel,
+  packCreditsLabel,
   quotaLabel,
 } from "./levels";
 
 const MIGRATION = readFileSync("supabase/migrations/20261202090000_subscriptions.sql", "utf8");
+const PACKS = readFileSync("supabase/migrations/20261202100000_credit_pack_lots.sql", "utf8");
 
 describe("configuration centrale des abonnements", () => {
   it("chaque formule a un libellé et au moins une capacité annoncée", () => {
@@ -25,11 +29,24 @@ describe("configuration centrale des abonnements", () => {
     expect(isPlanCode("VIP_GRATUIT")).toBe(false);
   });
 
-  it("prix, niveaux, quotas et catégories : identiques aux valeurs de départ en base", () => {
-    expect(MIGRATION).toMatch(/\('STARTER',\s+'Starter',\s+2000, 30, 'essential',\s+array\['classic'\],\s+10,/);
-    expect(MIGRATION).toMatch(/\('STANDARD',\s+'Standard',\s+3500, 30, 'intermediate', array\['classic', 'premium'\],\s+17,/);
-    expect(MIGRATION).toMatch(/\('PREMIUM',\s+'Premium',\s+5000, 30, 'advanced',\s+array\['classic', 'premium', 'vip'\],\s+25,/);
-    expect(MIGRATION).toMatch(/\('UNLIMITED', 'Illimité',\s+7000, 30, 'expert',\s+array\['classic', 'premium', 'vip'\],\s+null,/);
+  it("prix, niveaux et catégories : identiques aux valeurs de départ en base", () => {
+    expect(MIGRATION).toMatch(/\('STARTER',\s+'Starter',\s+2000, 30, 'essential',\s+array\['classic'\],/);
+    expect(MIGRATION).toMatch(/\('STANDARD',\s+'Standard',\s+3500, 30, 'intermediate', array\['classic', 'premium'\],/);
+    expect(MIGRATION).toMatch(/\('PREMIUM',\s+'Premium',\s+5000, 30, 'advanced',\s+array\['classic', 'premium', 'vip'\],/);
+    expect(MIGRATION).toMatch(/\('UNLIMITED', 'Illimité',\s+7000, 30, 'expert',\s+array\['classic', 'premium', 'vip'\],/);
+  });
+
+  it("packs : 18 / 30 / 42 crédits à 6 crédits le pronostic (3 / 5 / 7) ; Illimité sans crédits", () => {
+    expect(PACKS).toMatch(/kind = 'pack', unit_cost = 6, monthly_quota = 18,[^;]*where code = 'STARTER'/);
+    expect(PACKS).toMatch(/kind = 'pack', unit_cost = 6, monthly_quota = 30,[^;]*where code = 'STANDARD'/);
+    expect(PACKS).toMatch(/kind = 'pack', unit_cost = 6, monthly_quota = 42,[^;]*where code = 'PREMIUM'/);
+    expect(PACKS).toMatch(/set kind = 'subscription', unit_cost = 0, monthly_quota = null where code = 'UNLIMITED'/);
+    expect(isSubscriptionPlan("UNLIMITED")).toBe(true);
+    expect(isSubscriptionPlan("PREMIUM")).toBe(false);
+    expect(offerLabel("STARTER")).toBe("Pack Starter");
+    expect(offerLabel("UNLIMITED")).toBe("Abonnement Illimité");
+    expect(packCreditsLabel(18, 6)).toBe("18 crédits · 3 pronostics");
+    expect(packCreditsLabel(6, 6)).toBe("6 crédits · 1 pronostic");
   });
 
   it("la formule minimale affichée pour chaque catégorie correspond bien aux catégories en base", () => {
@@ -42,8 +59,8 @@ describe("configuration centrale des abonnements", () => {
     expect(aiLevelLabel(null)).toBe("Complet");
     expect(depthLabel("advanced")).toBe("Analyse avancé");
     expect(quotaLabel(null, null)).toBe("Pronostics illimités");
-    expect(quotaLabel(1, 10)).toBe("1 pronostic restant sur 10");
-    expect(quotaLabel(7, 10)).toBe("7 pronostics restants sur 10");
-    expect(quotaLabel(-2, 10)).toBe("0 pronostic restant sur 10");
+    expect(quotaLabel(1, 18)).toBe("1 crédit restant sur 18");
+    expect(quotaLabel(12, 18)).toBe("12 crédits restants sur 18");
+    expect(quotaLabel(-2, 18)).toBe("0 crédit restant sur 18");
   });
 });

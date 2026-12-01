@@ -17,7 +17,10 @@ export const planSchema = z.object({
   duration_days: z.number().int().positive(),
   ai_level: aiLevelSchema,
   categories: z.array(categorySchema),
+  /** Pack : crédits du pack ; abonnement : null. */
   monthly_quota: z.number().int().positive().nullable(),
+  kind: z.enum(["pack", "subscription"]),
+  unit_cost: z.number().int().nonnegative(),
   daily_unlock_limit: z.number().int().positive(),
   description: z.string().nullable(),
   sort_order: z.number().int(),
@@ -27,6 +30,8 @@ export type Plan = z.infer<typeof planSchema>;
 export const subscriptionSchema = z.object({
   id: z.uuid(),
   plan_code: planCodeSchema,
+  kind: z.enum(["pack", "subscription"]),
+  unit_cost: z.number().int().nonnegative(),
   ai_level: aiLevelSchema,
   categories: z.array(categorySchema),
   quota_total: z.number().int().positive().nullable(),
@@ -49,16 +54,16 @@ export const startSubscriptionResultSchema = z.discriminatedUnion("ok", [
 ]);
 
 const SUBSCRIPTION_ERRORS: Record<string, string> = {
-  NOT_AUTHENTICATED: "Connectez-vous pour vous abonner.",
-  BANNED: "Votre compte est suspendu : l'abonnement est impossible.",
-  MAINTENANCE: "Les abonnements sont momentanément suspendus pour maintenance. Réessayez plus tard.",
-  NOT_AVAILABLE: "Cette formule n'est plus disponible.",
+  NOT_AUTHENTICATED: "Connectez-vous pour acheter un pack ou vous abonner.",
+  BANNED: "Votre compte est suspendu : l'achat est impossible.",
+  MAINTENANCE: "Les achats sont momentanément suspendus pour maintenance. Réessayez plus tard.",
+  NOT_AVAILABLE: "Cette offre n'est plus disponible.",
   TOO_MANY_PENDING: "Trop de paiements en attente. Réessayez dans une heure.",
   PAYMENT_DISABLED: "Ce moyen de paiement est momentanément désactivé.",
 };
 
 export function subscriptionErrorMessage(code: string | undefined): string {
-  return (code && SUBSCRIPTION_ERRORS[code]) || "Impossible de démarrer l'abonnement. Aucun montant n'a été débité. Réessayez.";
+  return (code && SUBSCRIPTION_ERRORS[code]) || "Impossible de démarrer l'achat. Aucun montant n'a été débité. Réessayez.";
 }
 
 export const planStatsSchema = z.object({
@@ -67,7 +72,9 @@ export const planStatsSchema = z.object({
     z.object({
       code: planCodeSchema,
       name: z.string(),
+      kind: z.enum(["pack", "subscription"]),
       active: z.number().int(),
+      credits_expired: z.number().int(),
       total: z.number().int(),
       revenue_xof: z.number(),
       unlocks_30d: z.number().int(),

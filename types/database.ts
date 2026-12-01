@@ -1119,6 +1119,8 @@ export type Database = {
           description: string | null
           duration_days: number
           is_active: boolean
+          kind: string
+          unit_cost: number
           monthly_quota: number | null
           name: string
           price_xof: number
@@ -1134,6 +1136,8 @@ export type Database = {
           description?: string | null
           duration_days?: number
           is_active?: boolean
+          kind?: string
+          unit_cost?: number
           monthly_quota?: number | null
           name: string
           price_xof: number
@@ -1149,6 +1153,8 @@ export type Database = {
           description?: string | null
           duration_days?: number
           is_active?: boolean
+          kind?: string
+          unit_cost?: number
           monthly_quota?: number | null
           name?: string
           price_xof?: number
@@ -1167,6 +1173,8 @@ export type Database = {
           grant_reason: string | null
           granted_by: string | null
           id: string
+          kind: string
+          unit_cost: number
           plan_code: string
           price_xof: number
           quota_total: number | null
@@ -1185,6 +1193,8 @@ export type Database = {
           grant_reason?: string | null
           granted_by?: string | null
           id?: string
+          kind?: string
+          unit_cost?: number
           plan_code: string
           price_xof: number
           quota_total?: number | null
@@ -1203,6 +1213,8 @@ export type Database = {
           grant_reason?: string | null
           granted_by?: string | null
           id?: string
+          kind?: string
+          unit_cost?: number
           plan_code?: string
           price_xof?: number
           quota_total?: number | null

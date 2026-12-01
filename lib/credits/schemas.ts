@@ -49,6 +49,8 @@ export const unlockResultSchema = z.discriminatedUnion("ok", [
     market_code: z.string().nullable().optional(),
     via: z.enum(["subscription", "credits"]).optional(),
     quota_remaining: z.number().int().nullable().optional(),
+    /** Crédits de pack débités (6 par pronostic ; 0 avec l'abonnement Illimité). */
+    pack_credits_spent: z.number().int().nonnegative().optional(),
   }),
   errorSchema,
 ]);
@@ -80,8 +82,10 @@ export const marketViewSchema = z.object({
   unlocked: z.boolean(),
   price: z.number().int().nonnegative().nullable(),
   purchasable: z.boolean(),
-  /** Inclus dans l'abonnement actif (quota restant ou illimité) : calculé par la base. */
+  /** Payable par un pack (crédits suffisants et bon niveau) ou par l'abonnement Illimité : calculé par la base. */
   included: z.boolean().optional(),
+  /** Crédits de pack qui seront débités (0 avec l'abonnement Illimité ; absent si non inclus). */
+  pack_cost: z.number().int().nonnegative().nullable().optional(),
   revealed: z.boolean(),
   /** Niveau d'analyse auquel ce pronostic est affiché (présent si revealed). */
   depth: depthSchema.optional(),
@@ -113,15 +117,15 @@ export const fixturePredictionsSchema = z.object({
   analysis: z
     .object({ summary: z.string(), key_factors: z.array(z.string()) })
     .nullable(),
-  /** Abonnement actif de l'utilisateur (null sinon). */
+  /** Packs valables et abonnement Illimité de l'utilisateur (null s'il n'a rien). */
   subscription: z
     .object({
+      unlimited: z.boolean(),
+      unlimited_ends_at: z.string().nullable(),
+      credits: z.number().int().nonnegative(),
+      next_expiry: z.string().nullable(),
       plan_code: z.string(),
       ai_level: depthSchema,
-      categories: z.array(z.string()),
-      quota_total: z.number().int().nullable(),
-      quota_remaining: z.number().int().nullable(),
-      ends_at: z.string(),
     })
     .nullable()
     .optional(),

@@ -62,8 +62,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         balance={wallet?.balance ?? null}
         plan={
           current
-            ? { name: PLAN_LABELS[current.plan_code], remaining: current.quota_total === null ? null : current.quota_total - current.quota_used }
-            : null
+            ? { name: PLAN_LABELS[current.plan_code], remaining: null }
+            : mine.packs.length > 0
+              ? { name: "Packs", remaining: mine.packCredits }
+              : null
         }
         isAdmin={isAdmin}
         unreadCount={unreadCount}

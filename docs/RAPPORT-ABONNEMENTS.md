@@ -1,7 +1,30 @@
-# Rapport — Système d'abonnements PRONEX AI
+# Rapport — Packs de crédits à niveau et abonnement Illimité PRONEX AI
 
-**Date** : 01/12/2026 · **Branche** : `claude/laughing-franklin-0mmobb` · **Migration** : `supabase/migrations/20261202090000_subscriptions.sql`
-Décision du porteur : les packs de crédits sont abandonnés et remplacés par 4 abonnements de 30 jours (« LANCE LE DÉVELOPPEMENT »).
+**Date** : 01/12/2026 · **Branche** : `claude/laughing-franklin-0mmobb` · **Migrations** : `supabase/migrations/20261202090000_subscriptions.sql` puis `20261202100000_credit_pack_lots.sql`
+
+## 0. Décision finale du porteur (01/12/2026, après captures d'écran)
+
+Seule l'offre à **7 000 F (ILLIMITÉ) est un abonnement mensuel**. Les trois autres sont des **packs de crédits** : une fois les crédits utilisés, il faut racheter un pack.
+
+| Offre | Prix | Crédits | Pronostics (6 crédits chacun) | Niveau | Catégories | Validité |
+|---|---|---|---|---|---|---|
+| Pack STARTER | 2 000 F | 18 | 3 | Essentiel | Classiques | 30 jours après l'achat |
+| Pack STANDARD | 3 500 F | 30 | 5 | Intermédiaire | Classiques, Premium | 30 jours |
+| Pack PREMIUM | 5 000 F | 42 | 7 | Avancé | Classiques, Premium, VIP | 30 jours |
+| Abonnement ILLIMITÉ | 7 000 F | — | sans limite (60 / jour anti-abus) | Expert | toutes + match complet | 30 jours |
+
+Réponses du porteur : 1 pronostic = 6 crédits ; 3 / 5 / 7 pronostics par pack ; chaque pack garde son niveau ; crédits valables 30 jours ; **pas de « match complet » avec les packs** (réservé à ILLIMITÉ).
+
+Règles appliquées :
+- Chaque achat de pack crée un « lot » de crédits (`subscriptions`, `kind = 'pack'`) avec son niveau, ses catégories, ses crédits et sa date d'expiration, figés à l'achat. Plusieurs packs peuvent être actifs : pour un pronostic, la base utilise d'abord l'abonnement ILLIMITÉ, sinon le pack valable qui couvre la catégorie, a au moins 6 crédits et **expire le plus tôt** (à égalité, le niveau le plus bas). Le niveau d'analyse affiché est celui du pack utilisé.
+- Crédits non utilisés à l'expiration : perdus (comptés dans « Crédits expirés » de l'administration).
+- Match ou marché annulé : les 6 crédits sont rendus au pack d'origine s'il est encore valable.
+- Un nouvel abonnement ILLIMITÉ commence à la fin du précédent ; un pack est actif tout de suite.
+- Les anciens crédits du portefeuille (0 en production) restent utilisables aux anciens prix.
+
+Tests de cette décision (base de test, transactions annulées sauf la concurrence) : Starter débloque un Classique (18 → 12, explication courte), refuse un Premium et le match complet ; Standard + Starter achetés ensemble : le Premium passe par Standard, le Classique par Starter ; Premium débloque le combiné mais pas le match complet ; Illimité débloque le match complet sans crédit, 2ᵉ achat programmé à la suite ; sans pack : refus ; paiement d'un pack (montant contrôlé, rejeu sans effet, 42 crédits, actif 30 jours, 0 crédit au portefeuille) ; match annulé : crédits rendus, second remboursement sans effet ; pack expiré : refus ; **30 déblocages simultanés avec 6 crédits restants : 1 seul réussit, pack 30/30** ; modifier ses crédits (403), le coût d'une offre (0 ligne), appeler les fonctions internes (404) : refusés.
+
+Les sections suivantes décrivent la première version (quota mensuel), dont l'architecture est conservée ; les quotas y sont désormais exprimés en crédits.
 
 ## 1. Choix appliqués (modifiables dans l'administration, sans code)
 

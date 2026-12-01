@@ -9,7 +9,7 @@ import { isMockPaymentAllowedFor } from "@/lib/payments";
 import { simulateMockPaymentAction } from "@/lib/payments/actions";
 import { getOwnTopup } from "@/lib/payments/queries";
 import { topupIdSchema } from "@/lib/payments/schemas";
-import { isPlanCode, PLAN_LABELS } from "@/lib/subscriptions/levels";
+import { offerLabel } from "@/lib/subscriptions/levels";
 import { formatCredits, formatXof } from "@/lib/utils/format";
 
 export const metadata: Metadata = { title: "Paiement simulé · PRONEX", robots: { index: false } };
@@ -36,7 +36,7 @@ export default async function MockPaymentPage({ params, searchParams }: PageProp
           <CardDescription>Paiement simulé</CardDescription>
           <CardTitle>
             <h1 className="text-xl font-semibold">
-              {topup.kind === "subscription" ? `Abonnement ${isPlanCode(topup.plan_code) ? PLAN_LABELS[topup.plan_code] : ""} (30 jours)` : `Pack ${topup.pack?.name ?? ""}`}
+              {topup.kind === "subscription" ? `${offerLabel(topup.plan_code)} (30 jours)` : `Pack ${topup.pack?.name ?? ""}`}
             </h1>
           </CardTitle>
         </CardHeader>

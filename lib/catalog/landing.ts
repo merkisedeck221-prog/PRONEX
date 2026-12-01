@@ -20,7 +20,7 @@ export type LandingFixture = {
 
 export type LandingData = {
   markets: { code: string; label: string; description: string | null }[];
-  /** Formules d'abonnement actives (lues en base : prix, durée, quota, niveau, catégories). */
+  /** Offres actives (lues en base) : 3 packs de crédits et l'abonnement Illimité. */
   plans: {
     code: string;
     name: string;
@@ -28,7 +28,10 @@ export type LandingData = {
     duration_days: number;
     ai_level: string;
     categories: string[];
+    /** Pack : crédits du pack ; abonnement : null. */
     monthly_quota: number | null;
+    kind: string;
+    unit_cost: number;
   }[];
   /** Réponse complète de get_performance_stats() : même source que la page /performances. */
   performance: PerformanceStats | null;
@@ -73,7 +76,7 @@ export async function getLandingData(): Promise<LandingData> {
     supabase.from("markets").select("code, label, description").eq("is_active", true).order("sort_order"),
     supabase
       .from("subscription_plans")
-      .select("code, name, price_xof, duration_days, ai_level, categories, monthly_quota")
+      .select("code, name, price_xof, duration_days, ai_level, categories, monthly_quota, kind, unit_cost")
       .eq("is_active", true)
       .order("sort_order"),
     getPerformanceStats().catch(() => null),

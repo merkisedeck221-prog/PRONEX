@@ -38,7 +38,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     title: "Ventes",
     items: [
       { href: "/admin/tarifs", label: "Tarifs", icon: TagIcon },
-      { href: "/admin/abonnements", label: "Abonnements", icon: StarIcon },
+      { href: "/admin/abonnements", label: "Packs et abonnement", icon: StarIcon },
       { href: "/admin/packs", label: "Packs (retirés)", icon: CoinsIcon },
       { href: "/admin/paiements", label: "Moyens de paiement", icon: CreditCardIcon },
       { href: "/admin/transactions", label: "Transactions", icon: ReceiptTextIcon },
