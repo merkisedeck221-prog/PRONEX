@@ -1324,3 +1324,9 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - Rapport : `docs/PENTEST.md`. 12 scénarios joués en environnement de test (base pronostics-dev + build local en mode production, faux secrets traceurs) : **aucune attaque réussie**.
 - Corrigé : faux code 200 sur les fiches de match / compétition introuvables (squelettes de chargement déplacés dans `matchs/(liste)/` et `competitions/(liste)/`) ; test de non-régression `tests/loading-placement.test.ts`.
 - Risques résiduels documentés : cookie de session lisible par JavaScript (bibliothèque Supabase, compensé par la CSP à nonce), métadonnées du compte modifiables mais jamais utilisées pour les droits.
+
+## Contrôle final de sécurité (01/12/2026)
+
+- Rapport : `docs/RAPPORT-SECURITE-FINAL.md` (vulnérabilités initiales, corrections, tests d'intrusion, protections insuffisantes, risques résiduels, recommandations avant lancement).
+- Résultat : ESLint, TypeScript, 418 tests, build et `npm audit` (0 vulnérabilité) au vert ; rejeu des attaques sur la base de test : toutes refusées ; production (lecture seule) saine.
+- Restent à faire avant le lancement public : réglages Supabase Auth (confirmation e-mail, politique de mot de passe, mots de passe divulgués), suites d'intégration en CI (clé de la base de test), paiement réel en sandbox, sauvegardes.
