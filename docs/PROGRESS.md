@@ -1318,3 +1318,9 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - Rapport complet : `docs/AUDIT-FINANCIER.md`. Attaques réelles sur la base de test uniquement (prix, crédits, solde négatif, doubles débits, requêtes simultanées, rejeux, codes promo, faux paiements, restrictions d'achat) : aucune fraude possible ; 1 contournement de plafond (FIN-1) et 1 faiblesse du futur circuit de paiement (FIN-2) corrigés.
 - Migration `20261201090000_financial_hardening.sql` : appliquée et vérifiée sur la base de test ; essai annulé concluant en production ; **à appliquer en production juste après la fusion**.
 - Code : `apply_payment` dans `lib/payments/webhook.ts`, contrat fournisseur avec montant / devise / identifiant de notification (`types.ts`, `mock.ts`), `webhook-response.ts` (+ test), liste « Paiements à vérifier » dans `/admin/paiements`, architecture dans `lib/payments/README.md`.
+
+## Test d'intrusion (01/12/2026)
+
+- Rapport : `docs/PENTEST.md`. 12 scénarios joués en environnement de test (base pronostics-dev + build local en mode production, faux secrets traceurs) : **aucune attaque réussie**.
+- Corrigé : faux code 200 sur les fiches de match / compétition introuvables (squelettes de chargement déplacés dans `matchs/(liste)/` et `competitions/(liste)/`) ; test de non-régression `tests/loading-placement.test.ts`.
+- Risques résiduels documentés : cookie de session lisible par JavaScript (bibliothèque Supabase, compensé par la CSP à nonce), métadonnées du compte modifiables mais jamais utilisées pour les droits.

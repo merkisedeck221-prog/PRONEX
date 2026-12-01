@@ -323,6 +323,10 @@ Demande du porteur : revoir et durcir la sécurité côté utilisateur, administ
 
 Voir `docs/AUDIT-FINANCIER.md` : une soixantaine d'attaques réelles sur la base de test ; corrections FIN-1 (plafond de recharges en attente sous verrou), FIN-2 (`apply_payment` : anti-rejeu `payment_events`, montant et devise payés vérifiés, paiement tardif mis de côté), FIN-3 (ordre des verrous de `complete_generation`), FIN-4 (unicité des écritures du grand livre), FIN-5 (recharges figées).
 
+## 9 octodecies. Test d'intrusion (01/12/2026)
+
+Voir `docs/PENTEST.md` : 12 scénarios (admin, rôle, IDOR, autres comptes, solde, paiement simulé, codes promo, XSS stockée et réfléchie, CSRF, téléversement, extraction de clés, injection de consignes IA, API directe) ; aucune attaque réussie. Correction : vrais 404 sur les fiches introuvables (`loading.tsx` dans des groupes de routes, test `tests/loading-placement.test.ts`).
+
 ## 10. Points ouverts et risques acceptés
 
 1. ⚠️ **`picomatch`** (outils de développement uniquement) : voir § 8.
