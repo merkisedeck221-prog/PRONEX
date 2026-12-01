@@ -1,3 +1,5 @@
+import { getMySubscriptions } from "@/lib/subscriptions/queries";
+import { PLAN_LABELS } from "@/lib/subscriptions/levels";
 import { DesignScope } from "@/components/layout/design-scope";
 import { AppHeader } from "@/components/layout/app-header";
 import { BottomNav } from "@/components/layout/app-nav";
@@ -42,10 +44,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   }
 
   const supabase = await createClient();
-  const [{ data: wallet }, unreadCount] = await Promise.all([
+  const [{ data: wallet }, unreadCount, mine] = await Promise.all([
     supabase.from("wallets").select("balance").eq("user_id", user.id).maybeSingle(),
     countUnreadNotifications(user.id),
+    getMySubscriptions(user.id),
   ]);
+  const current = mine.current;
   // Affichage du lien « Administration » seulement : l'accès réel est contrôlé
   // par requireAdmin() (double authentification) et par is_admin() en base.
   const isAdmin = user.profile.role === "admin" && !user.profile.is_banned;
@@ -56,6 +60,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <AppHeader
         displayName={user.profile.display_name}
         balance={wallet?.balance ?? null}
+        plan={
+          current
+            ? { name: PLAN_LABELS[current.plan_code], remaining: current.quota_total === null ? null : current.quota_total - current.quota_used }
+            : null
+        }
         isAdmin={isAdmin}
         unreadCount={unreadCount}
       />

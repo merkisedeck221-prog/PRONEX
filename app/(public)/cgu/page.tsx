@@ -37,15 +37,25 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>4. Crédits</h2>
+        <h2>4. Abonnements et crédits</h2>
         <ul>
-          <li>Les crédits s&apos;achètent par packs et servent uniquement à débloquer des pronostics.</li>
-          <li>Les crédits n&apos;expirent pas.</li>
-          <li>Le prix en crédits est affiché avant chaque déblocage ; un pronostic débloqué n&apos;est jamais facturé deux fois.</li>
           <li>
-            Les crédits ne sont <strong>ni remboursables ni convertibles en argent</strong>, sauf dans un cas : si un
-            match est annulé ou reporté de plus de 48 heures, les crédits dépensés sur ce match sont automatiquement
-            recrédités sur votre compte.
+            L&apos;accès aux pronostics se fait par un <strong>abonnement de 30 jours</strong> (Starter, Standard, Premium ou
+            Illimité). Il n&apos;est activé qu&apos;après la confirmation du paiement et <strong>ne se renouvelle pas automatiquement</strong>.
+          </li>
+          <li>
+            Chaque formule donne accès à certaines catégories de pronostics et, sauf la formule Illimité, à un nombre de pronostics
+            par période. La formule Illimité reste soumise à une limite quotidienne destinée à empêcher les abus.
+          </li>
+          <li>Une formule supérieure approfondit l&apos;analyse ; elle ne garantit pas un meilleur résultat.</li>
+          <li>
+            Un pronostic n&apos;est décompté qu&apos;une fois. Si un match est annulé ou reporté de plus de 48 heures, le pronostic
+            débloqué sur ce match n&apos;est pas décompté de votre abonnement.
+          </li>
+          <li>
+            Les crédits achetés avant le passage aux abonnements restent utilisables pour débloquer des pronostics. Ils ne sont
+            <strong> ni remboursables ni convertibles en argent</strong>, sauf si un match est annulé ou reporté de plus de 48 heures :
+            les crédits dépensés sur ce match sont alors recrédités.
           </li>
           <li>Le résultat d&apos;un match ne donne jamais lieu à un remboursement.</li>
         </ul>

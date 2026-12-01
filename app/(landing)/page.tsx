@@ -8,7 +8,7 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, siteUrl } from "@/lib/seo/si
 export const metadata: Metadata = {
   title: "PRONEX — Le football analysé par l'intelligence artificielle",
   description:
-    "Analyses et pronostics football par PRONEX AI : 13 types de pronostics, probabilités, niveau de confiance et explication pour chaque match. Performances publiques, paiement à l'unité, sans abonnement.",
+    "Analyses et pronostics football par PRONEX AI : 13 types de pronostics, probabilités, niveau de confiance et explication pour chaque match. Performances publiques, abonnements de 30 jours sans engagement.",
   alternates: { canonical: "/" },
   // Les métadonnées Open Graph d'une page remplacent celles du site : on les redonne en entier.
   openGraph: {
@@ -53,12 +53,12 @@ function structuredData() {
 export default async function HomePage() {
   // Un utilisateur connecté va directement à son tableau de bord.
   if (await getCurrentUser()) redirect("/tableau-de-bord");
-  // Packs, prix et marchés réels (lus en base) : aucune valeur inventée.
-  const { markets, packs, pricing, competitions } = await getLandingData();
+  // Formules, prix et marchés réels (lus en base) : aucune valeur inventée.
+  const { markets, plans, pricing, competitions } = await getLandingData();
 
   return (
     <>
-      <PronexLanding marketCodes={markets.map((m) => m.code)} packs={packs} pricing={pricing} competitions={competitions} />
+      <PronexLanding marketCodes={markets.map((m) => m.code)} plans={plans} pricing={pricing} competitions={competitions} />
       {/* Données structurées : identité du site, sans note ni avis (aucune donnée inventée). */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData()).replace(/</g, "\\u003c") }} />
     </>

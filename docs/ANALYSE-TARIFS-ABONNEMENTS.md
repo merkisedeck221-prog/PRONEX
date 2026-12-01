@@ -84,4 +84,4 @@ Vérifié en base de production (lecture seule, 01/12/2026) : **3 comptes**, **0
 ## 7. Ce qui a été mis à jour
 
 - `docs/cahier-des-charges.md` : nouveaux tarifs, abandon des packs, abonnements entrés dans le périmètre, décisions ouvertes.
-- **Aucune ligne de code modifiée** : le site vend encore les packs tant que le système d'abonnement n'est pas développé et validé.
+- **Développé le 01/12/2026** avec les recommandations ci-dessus (quota A, 10 / 17 / 25, une analyse par match, catégories du § 6, pas de cumul : la nouvelle formule commence à la fin de l'ancienne) : voir `docs/RAPPORT-ABONNEMENTS.md`.

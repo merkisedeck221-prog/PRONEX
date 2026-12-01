@@ -1330,3 +1330,11 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - Rapport : `docs/RAPPORT-SECURITE-FINAL.md` (vulnérabilités initiales, corrections, tests d'intrusion, protections insuffisantes, risques résiduels, recommandations avant lancement).
 - Résultat : ESLint, TypeScript, 418 tests, build et `npm audit` (0 vulnérabilité) au vert ; rejeu des attaques sur la base de test : toutes refusées ; production (lecture seule) saine.
 - Restent à faire avant le lancement public : réglages Supabase Auth (confirmation e-mail, politique de mot de passe, mots de passe divulgués), suites d'intégration en CI (clé de la base de test), paiement réel en sandbox, sauvegardes.
+
+## Abonnements PRONEX AI (01/12/2026)
+
+- Rapport : `docs/RAPPORT-ABONNEMENTS.md`. 4 formules de 30 jours remplacent les packs (retirés de la vente, historique et crédits acquis conservés).
+- Choix appliqués faute de réponse (recommandations, modifiables dans `/admin/abonnements`) : quotas 10 / 17 / 25 / illimité, limites quotidiennes 20 / 30 / 40 / 60, une analyse IA par match affichée selon le niveau, catégories Classiques / Premium / VIP.
+- Migration `20261202090000_subscriptions.sql` : appliquée et vérifiée sur la base de test ; essai annulé concluant en production (partie schéma) et signatures identiques ; **à appliquer en production juste après la fusion** (le code lit les nouvelles tables).
+- Tests : lint, typecheck, 424 tests, build ; scénarios par niveau, concurrence, contournements et paiement en SQL sur la base de test ; pages vérifiées dans le navigateur (build local en mode production).
+- Dettes : paiement réel, rappel avant échéance, suivi du partage de compte ILLIMITÉ, libellés « pack » restants dans la fiche utilisateur admin.

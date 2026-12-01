@@ -6,7 +6,7 @@ import type { PerformanceStats } from "@/lib/settle/schemas";
 
 /**
  * Données RÉELLES de la page d'accueil (lecture publique, RLS) : types de
- * pronostics actifs, packs, performances, aperçu des prochains matchs analysés.
+ * pronostics actifs, formules d'abonnement, performances, aperçu des prochains matchs analysés.
  * Chaque bloc est facultatif : en cas d'erreur ou d'absence de données, la page
  * affiche un état neutre ou masque la section, jamais un chiffre inventé.
  */
@@ -20,7 +20,16 @@ export type LandingFixture = {
 
 export type LandingData = {
   markets: { code: string; label: string; description: string | null }[];
-  packs: { id: number; name: string; credits: number; price_xof: number; is_featured: boolean }[];
+  /** Formules d'abonnement actives (lues en base : prix, durée, quota, niveau, catégories). */
+  plans: {
+    code: string;
+    name: string;
+    price_xof: number;
+    duration_days: number;
+    ai_level: string;
+    categories: string[];
+    monthly_quota: number | null;
+  }[];
   /** Réponse complète de get_performance_stats() : même source que la page /performances. */
   performance: PerformanceStats | null;
   fixtures: LandingFixture[];
@@ -60,9 +69,13 @@ async function upcomingAnalysedFixtures(): Promise<LandingFixture[]> {
 
 export async function getLandingData(): Promise<LandingData> {
   const supabase = await createClient();
-  const [markets, packs, performance, fixtures, competitions, rules] = await Promise.all([
+  const [markets, plans, performance, fixtures, competitions, rules] = await Promise.all([
     supabase.from("markets").select("code, label, description").eq("is_active", true).order("sort_order"),
-    supabase.from("credit_packs").select("id, name, credits, price_xof, is_featured").eq("is_active", true).order("sort_order"),
+    supabase
+      .from("subscription_plans")
+      .select("code, name, price_xof, duration_days, ai_level, categories, monthly_quota")
+      .eq("is_active", true)
+      .order("sort_order"),
     getPerformanceStats().catch(() => null),
     upcomingAnalysedFixtures().catch(() => []),
     supabase.from("competitions").select("id, name, logo_url", { count: "exact" }).eq("is_active", true).order("id"),
@@ -72,7 +85,7 @@ export async function getLandingData(): Promise<LandingData> {
   const bundle = (rules.data ?? []).find((r) => r.scope === "match_bundle")?.credits ?? null;
   return {
     markets: markets.data ?? [],
-    packs: packs.data ?? [],
+    plans: plans.data ?? [],
     performance: performance ?? null,
     fixtures,
     competitionCount: competitions.error ? 0 : (competitions.count ?? 0),

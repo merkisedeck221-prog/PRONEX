@@ -8,9 +8,13 @@ const MESSAGES: Record<CreditErrorCode, string> = {
   NOT_AVAILABLE: "Ce pronostic n'est pas disponible.",
   MATCH_STARTED: "Le match a commencé : les déblocages sont fermés pour ce match.",
   ALREADY_UNLOCKED: "Vous avez déjà débloqué ce pronostic.",
-  INSUFFICIENT_BALANCE: "Solde insuffisant : rechargez votre compte pour débloquer ce pronostic.",
+  INSUFFICIENT_BALANCE: "Solde insuffisant : abonnez-vous pour débloquer ce pronostic.",
   FORBIDDEN: "Action réservée aux administrateurs.",
   INVALID_INPUT: "Demande invalide.",
+  NO_SUBSCRIPTION: "Abonnez-vous pour accéder aux pronostics PRONEX AI.",
+  PLAN_REQUIRED: "Ce pronostic n'est pas inclus dans votre formule : passez à une formule supérieure.",
+  QUOTA_EXHAUSTED: "Vous avez utilisé tous les pronostics inclus dans votre abonnement ce mois-ci.",
+  DAILY_LIMIT: "Limite quotidienne de votre abonnement atteinte. Réessayez demain.",
   UNKNOWN: "Une erreur est survenue. Aucun crédit n'a été débité. Réessayez.",
 };
 

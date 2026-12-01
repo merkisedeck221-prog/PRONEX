@@ -33,7 +33,26 @@ describe("parseUnlockResult", () => {
       ok: true,
       newBalance: 8,
       creditsSpent: 2,
+      via: "credits",
+      quotaRemaining: null,
     });
+  });
+
+  it("succès par l'abonnement : aucun crédit, quota restant", () => {
+    expect(
+      parseUnlockResult({ ok: true, new_balance: 0, credits_spent: 0, market_code: "BTTS", via: "subscription", quota_remaining: 9 }),
+    ).toEqual({ ok: true, newBalance: 0, creditsSpent: 0, via: "subscription", quotaRemaining: 9 });
+  });
+
+  it("refus liés à l'abonnement : messages français", () => {
+    for (const code of ["NO_SUBSCRIPTION", "PLAN_REQUIRED", "QUOTA_EXHAUSTED", "DAILY_LIMIT"]) {
+      const r = parseUnlockResult({ ok: false, code, message: "x" });
+      expect(r.ok).toBe(false);
+      if (!r.ok) {
+        expect(r.code).toBe(code);
+        expect(r.message.length).toBeGreaterThan(10);
+      }
+    }
   });
 
   it("solde insuffisant : code, message, prix et solde", () => {

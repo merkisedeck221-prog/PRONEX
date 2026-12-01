@@ -10,10 +10,13 @@ import { requireUser } from "@/lib/auth/session";
 import { getWalletBalance } from "@/lib/credits/queries";
 import { getOwnTopup } from "@/lib/payments/queries";
 import { topupIdSchema } from "@/lib/payments/schemas";
+import { getMySubscriptions } from "@/lib/subscriptions/queries";
+import { isPlanCode, PLAN_LABELS } from "@/lib/subscriptions/levels";
+import { formatDateTime, resolveTimezone } from "@/lib/utils/dates";
 import { formatCredits } from "@/lib/utils/format";
 import { AutoRefresh } from "./auto-refresh";
 
-export const metadata: Metadata = { title: "Résultat de la recharge · PRONEX", robots: { index: false } };
+export const metadata: Metadata = { title: "Résultat du paiement · PRONEX IA", robots: { index: false } };
 
 const TITLES = {
   succeeded: "Recharge réussie",
@@ -44,8 +47,12 @@ export default async function TopupResultPage({ searchParams }: PageProps<"/rech
   const id = topupIdSchema.safeParse(Array.isArray(query.topup) ? query.topup[0] : query.topup);
   if (!id.success) notFound();
 
-  const [topup, balance] = await Promise.all([getOwnTopup(user.id, id.data), getWalletBalance(user.id)]);
+  const [topup, balance, mine] = await Promise.all([getOwnTopup(user.id, id.data), getWalletBalance(user.id), getMySubscriptions(user.id)]);
   if (!topup) notFound();
+  const isSubscription = topup.kind === "subscription";
+  const planName = isPlanCode(topup.plan_code) ? PLAN_LABELS[topup.plan_code] : "";
+  const timezone = resolveTimezone(user.profile.timezone);
+  const activated = [mine.current, ...mine.upcoming].find((s) => s && s.plan_code === topup.plan_code) ?? null;
 
   const next = safeNextPath(query.next, "/portefeuille");
 
@@ -55,24 +62,35 @@ export default async function TopupResultPage({ searchParams }: PageProps<"/rech
       <Card>
         <CardHeader className="items-center text-center">
           <StatusIcon status={topup.status} />
-          <CardDescription>Pack {topup.pack?.name ?? ""}</CardDescription>
+          <CardDescription>{isSubscription ? `Abonnement ${planName}` : `Pack ${topup.pack?.name ?? ""}`}</CardDescription>
           <CardTitle>
-            <h1 className="text-2xl font-bold">{TITLES[topup.status]}</h1>
+            <h1 className="text-2xl font-bold">
+              {isSubscription && topup.status === "succeeded" ? "Abonnement activé" : TITLES[topup.status]}
+            </h1>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
           {topup.status === "succeeded" ? (
-            <p>{formatCredits(topup.credits)} ont été ajoutés à votre compte.</p>
+            isSubscription ? (
+              <p>
+                Votre abonnement {planName} est actif
+                {activated ? ` du ${formatDateTime(activated.starts_at, timezone)} au ${formatDateTime(activated.ends_at, timezone)}` : ""}.
+              </p>
+            ) : (
+              <p>{formatCredits(topup.credits)} ont été ajoutés à votre compte.</p>
+            )
           ) : topup.status === "failed" ? (
-            <p>Le paiement n&apos;a pas abouti. Aucun crédit n&apos;a été ajouté.</p>
+            <p>Le paiement n&apos;a pas abouti. {isSubscription ? "Aucun abonnement n'a été activé." : "Aucun crédit n'a été ajouté."}</p>
           ) : topup.status === "cancelled" ? (
-            <p>Vous avez annulé le paiement. Aucun crédit n&apos;a été ajouté.</p>
+            <p>Vous avez annulé le paiement. {isSubscription ? "Aucun abonnement n'a été activé." : "Aucun crédit n'a été ajouté."}</p>
           ) : (
             <AutoRefresh />
           )}
-          <p>
-            Solde actuel : <span className="font-semibold tabular-nums">{formatCredits(balance ?? 0)}</span>
-          </p>
+          {!isSubscription ? (
+            <p>
+              Solde actuel : <span className="font-semibold tabular-nums">{formatCredits(balance ?? 0)}</span>
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <Link href={next} className={buttonVariants()}>
               {next.startsWith("/matchs/") ? "Retour au match" : "Continuer"}

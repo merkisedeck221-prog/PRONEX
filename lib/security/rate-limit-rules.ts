@@ -22,6 +22,8 @@ export const RATE_LIMITS = {
   generation_request_user: { max: 30, windowSeconds: 24 * 60 * 60 },
   // Plus large que la demande : ne se déclenche que si request_generation est appelée en direct (RPC).
   generation_run_user: { max: 60, windowSeconds: 24 * 60 * 60 },
+  /** Commandes d'abonnement par compte (la base limite aussi à 10 paiements en attente / heure). */
+  subscription_start_user: { max: 10, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, { max: number; windowSeconds: number }>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;
