@@ -1344,4 +1344,18 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - Le porteur a précisé (captures d'écran) que Starter, Standard et Premium sont des **packs de crédits** et que seul Illimité (7 000 F) est un abonnement mensuel. Réponses : 6 crédits par pronostic, 3 / 5 / 7 pronostics (18 / 30 / 42 crédits), niveau propre à chaque pack, crédits valables 30 jours, pas de match complet avec les packs.
 - Migration `20261202100000_credit_pack_lots.sql` (après `20261202090000_subscriptions.sql`) : appliquée et vérifiée sur la base de test (corps des 11 fonctions identiques au fichier), scénarios par pack, concurrence (1 seul déblocage sur 30), paiement, annulation, expiration et contournements testés ; essai annulé en production avant fusion.
 - Interface : page « Packs et abonnement » (`/recharger`), en-tête (crédits de packs ou ∞), tableau de bord, carte pronostic (« Débloquer · 6 crédits de pack »), admin `/admin/abonnements` (crédits, coût par pronostic, crédits expirés), landing, CGU § 4.
-- **Les deux migrations sont à appliquer en production juste après la fusion.**
+- **Fusion (PR n° 44) puis migrations appliquées en production le 01/12/2026** : fonctions identiques à la base de test (empreintes vérifiées), 4 offres en base (18 / 30 / 42 crédits à 6 par pronostic, Illimité), anciens packs désactivés, RLS active, droits vérifiés (aucune écriture possible sur `subscriptions`, fonctions internes non appelables). Site en ligne : landing avec les nouvelles offres et l'exemple à 90 %.
+
+## Paiement réel : SasPay envisagé (01/12/2026, à faire plus tard)
+
+- (Remplacé par la section « Intégration SasPay » ci-dessous.) Le porteur propose **SasPay** (https://saspay.me, docs https://docs.saspay.me) comme fournisseur de paiement : Bénin (MTN MoMo, Moov Money, Celtiis Cash, carte), XOF, frais dès 2,2 % (carte 5 %).
+- **Décision du porteur : les frais sont payés par le client** (`fee_charge_mode = ADD_ON` : le client débourse le prix + les frais, PRONEX reçoit le prix plein).
+- Intégration **reportée** (« après on fera »). Plan prévu : fournisseur `saspay` dans `lib/payments/` (checkout hébergé `POST /checkout-sessions/`, webhook signé HMAC SHA-256 `X-Webhook-Signature` + `X-Webhook-Timestamp` ≤ 5 min, revérification par `GET /checkout-sessions/{id}/status/` et `GET /payments/{id}/verify/`), ajout de `saspay` à la liste des fournisseurs en SQL, essais en sandbox (`sandbox-api.saspay.me`, numéros magiques) avant le live. À faire valider : écart avec le cahier des charges (FedaPay / KKiaPay prévus).
+- Attention à `apply_payment` : avec ADD_ON, comparer `net_amount` (= prix de l'offre) au montant enregistré, pas `charged`.
+
+## Intégration SasPay (01/12/2026, demande du porteur)
+
+- Skill installé : `.claude/skills/saspay-integration/SKILL.md` (fourni par le porteur).
+- Fournisseur `saspay` : `lib/payments/saspay.ts` (checkout hébergé, frais ADD_ON payés par le client, webhook signé + âge ≤ 5 min, transaction relue chez SasPay, session revérifiée avant `apply_payment`), fonctions pures `saspay-api.ts`, tests `saspay.test.ts` (API simulée, 13 cas). Détails : `lib/payments/README.md` § SasPay.
+- Migration `20261202120000_saspay_provider.sql` (ajout de `saspay` aux listes de fournisseurs) : appliquée et testée sur la base de test (paiement 2 000 F → pack Starter 18 crédits, rejeu ignoré, montant faux refusé) ; essai annulé concluant en production ; **à appliquer en production après la fusion**.
+- **Non testé en réel** : aucun appel au vrai sandbox SasPay (clé de test non fournie). Activation : variables Vercel `PAYMENT_PROVIDER=saspay`, `SASPAY_API_KEY`, `SASPAY_WEBHOOK_SECRET` (`SASPAY_API_URL` = sandbox par défaut), webhook SasPay `https://pronex.vercel.app/api/payments/webhook/saspay` (événement `transaction.success`), option « Autoriser le choix du mode de frais par l'API » activée chez SasPay.
