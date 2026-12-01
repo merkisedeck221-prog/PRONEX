@@ -15,7 +15,7 @@ type Faq = { q: string; a: string; highlight?: boolean };
 export type FaqContext = {
   marketLabels: string[];
   pricing: LandingData["pricing"];
-  packs: LandingData["packs"];
+  packs: { id: number; name: string; credits: number; price_xof: number; is_featured: boolean }[];
   refundOnCancel: boolean;
   revealAfterMatch: boolean;
 };

@@ -33,7 +33,41 @@ describe("parseUnlockResult", () => {
       ok: true,
       newBalance: 8,
       creditsSpent: 2,
+      via: "credits",
+      quotaRemaining: null,
+      packCreditsSpent: 0,
     });
+  });
+
+  it("succès par un pack : 6 crédits de pack utilisés, crédits restants du pack", () => {
+    expect(
+      parseUnlockResult({
+        ok: true,
+        new_balance: 0,
+        credits_spent: 0,
+        market_code: "BTTS",
+        via: "subscription",
+        quota_remaining: 12,
+        pack_credits_spent: 6,
+      }),
+    ).toEqual({ ok: true, newBalance: 0, creditsSpent: 0, via: "subscription", quotaRemaining: 12, packCreditsSpent: 6 });
+  });
+
+  it("succès par l'abonnement Illimité : aucun crédit", () => {
+    expect(
+      parseUnlockResult({ ok: true, new_balance: 0, credits_spent: 0, market_code: null, via: "subscription", quota_remaining: null, pack_credits_spent: 0 }),
+    ).toEqual({ ok: true, newBalance: 0, creditsSpent: 0, via: "subscription", quotaRemaining: null, packCreditsSpent: 0 });
+  });
+
+  it("refus liés à l'abonnement : messages français", () => {
+    for (const code of ["NO_SUBSCRIPTION", "PLAN_REQUIRED", "QUOTA_EXHAUSTED", "DAILY_LIMIT"]) {
+      const r = parseUnlockResult({ ok: false, code, message: "x" });
+      expect(r.ok).toBe(false);
+      if (!r.ok) {
+        expect(r.code).toBe(code);
+        expect(r.message.length).toBeGreaterThan(10);
+      }
+    }
   });
 
   it("solde insuffisant : code, message, prix et solde", () => {

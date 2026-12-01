@@ -23,6 +23,8 @@ import { getWalletBalance, listTransactions } from "@/lib/credits/queries";
 import { listNotifications } from "@/lib/notifications/queries";
 import { formatRate } from "@/lib/settle/labels";
 import { getMyPredictions, getPerformanceStats } from "@/lib/settle/queries";
+import { AI_LEVEL_LABELS, PLAN_LABELS } from "@/lib/subscriptions/levels";
+import { getMySubscriptions } from "@/lib/subscriptions/queries";
 import { cn } from "@/lib/utils";
 import { formatDateTime, formatShortDate, resolveTimezone } from "@/lib/utils/dates";
 
@@ -73,14 +75,16 @@ export default async function DashboardPage() {
   const timezone = resolveTimezone(user.profile.timezone);
   const now = new Date();
 
-  const [balance, fixtures, myPredictions, history, notifications, performance] = await Promise.all([
+  const [balance, fixtures, myPredictions, history, notifications, performance, mine] = await Promise.all([
     getWalletBalance(user.id),
     listFixtures({ from: now, to: new Date(now.getTime() + UPCOMING_WINDOW_HOURS * 3600 * 1000) }),
     getMyPredictions(RECENT_PREDICTIONS),
     listTransactions(user.id, 1),
     listNotifications(user.id),
     getPerformanceStats().catch(() => null),
+    getMySubscriptions(user.id),
   ]);
+  const sub = mine.current;
   const notStarted = fixtures.filter((f) => f.status_short === "NS" || f.status_short === "TBD");
   const flags = await getPredictionFlags(notStarted.map((f) => f.id));
   const analysed = notStarted.filter((f) => flags.has(f.id));
@@ -97,13 +101,35 @@ export default async function DashboardPage() {
         <div className="pxa-dark relative overflow-hidden rounded-[20px] bg-[#042644] p-6 sm:p-8">
           <div aria-hidden className="pointer-events-none absolute -top-40 -right-24 size-[26rem] rounded-full border-[40px] border-[#fff]/[0.04]" />
           <h1 className="text-sm font-normal text-muted-foreground">Bonjour {user.profile.display_name}<span className="sr-only"> · tableau de bord</span></h1>
-          <p className="mt-4 text-xs tracking-wider text-[#c9f13e] uppercase">Votre solde</p>
-          <p className="font-heading text-6xl font-extrabold tabular-nums">{balance !== null ? balance : "—"}</p>
-          <p className="text-sm text-muted-foreground">crédit{balance !== null && Math.abs(balance) > 1 ? "s" : ""} disponible{balance !== null && Math.abs(balance) > 1 ? "s" : ""}</p>
+          <p className="mt-4 text-xs tracking-wider text-[#c9f13e] uppercase">{sub ? "Votre abonnement" : "Vos crédits de packs"}</p>
+          {sub ? (
+            <>
+              <p className="font-heading text-5xl font-extrabold">{PLAN_LABELS[sub.plan_code]}</p>
+              <p className="text-sm text-muted-foreground">
+                Analyse {AI_LEVEL_LABELS[sub.ai_level].toLowerCase()} · pronostics illimités · jusqu&apos;au {formatShortDate(sub.ends_at, timezone)}
+              </p>
+            </>
+          ) : mine.packs.length > 0 ? (
+            <>
+              <p className="font-heading text-5xl font-extrabold tabular-nums">{mine.packCredits}</p>
+              <p className="text-sm text-muted-foreground">
+                crédits · {Math.floor(mine.packCredits / 6)} pronostic{Math.floor(mine.packCredits / 6) > 1 ? "s" : ""} · premiers crédits
+                valables jusqu&apos;au {formatShortDate(mine.packs[0].ends_at, timezone)}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-heading text-5xl font-extrabold">Aucun</p>
+              <p className="text-sm text-muted-foreground">
+                Achetez un pack de crédits ou l&apos;abonnement Illimité pour accéder aux pronostics PRONEX AI
+                {balance !== null && balance > 0 ? ` (vous avez encore ${balance} crédit${balance > 1 ? "s" : ""} utilisables)` : ""}.
+              </p>
+            </>
+          )}
           <div className="mt-6 flex flex-wrap gap-2">
             <Link href="/recharger?next=/tableau-de-bord" className={buttonVariants({ variant: "hero" })}>
               <CoinsIcon aria-hidden />
-              Acheter des crédits
+              {sub || mine.packs.length > 0 ? "Mes packs" : "Voir les offres"}
             </Link>
             <Link href="/portefeuille" className={buttonVariants({ variant: "outline" })}>
               Historique
@@ -260,10 +286,11 @@ export default async function DashboardPage() {
         </Panel>
       </div>
 
-      {balance !== null && balance <= 0 ? (
+      {!sub && (balance === null || balance <= 0) ? (
         <p className="rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm">
-          Votre solde est vide. <Link href="/recharger?next=/tableau-de-bord" className="font-semibold text-warning underline-offset-4 hover:underline">Achetez des crédits</Link>{" "}
-          pour débloquer vos prochains pronostics.
+          Vous n&apos;avez pas d&apos;abonnement en cours.{" "}
+          <Link href="/recharger?next=/tableau-de-bord" className="font-semibold text-warning underline-offset-4 hover:underline">Choisissez un pack</Link>{" "}
+          pour accéder aux pronostics PRONEX AI.
         </p>
       ) : null}
     </main>

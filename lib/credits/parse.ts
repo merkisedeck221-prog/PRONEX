@@ -12,13 +12,32 @@ import {
  * (testée sans base). Toute réponse au format inattendu devient UNKNOWN.
  */
 
-export type UnlockSuccess = { ok: true; newBalance: number; creditsSpent: number };
+export type UnlockSuccess = {
+  ok: true;
+  newBalance: number;
+  creditsSpent: number;
+  /** « subscription » : payé par un pack ou l'abonnement Illimité ; « credits » : anciens crédits du portefeuille. */
+  via: "subscription" | "credits";
+  /** Crédits restants dans le pack utilisé (null = abonnement Illimité ou sans objet). */
+  quotaRemaining: number | null;
+  /** Crédits de pack débités. */
+  packCreditsSpent: number;
+};
 export type UnlockOutcome = UnlockSuccess | (CreditFailure & { price?: number; balance?: number });
 
 export function parseUnlockResult(data: unknown): UnlockOutcome {
   const parsed = unlockResultSchema.safeParse(data);
   if (!parsed.success) return creditFailure("UNKNOWN");
-  if (parsed.data.ok) return { ok: true, newBalance: parsed.data.new_balance, creditsSpent: parsed.data.credits_spent };
+  if (parsed.data.ok) {
+    return {
+      ok: true,
+      newBalance: parsed.data.new_balance,
+      creditsSpent: parsed.data.credits_spent,
+      via: parsed.data.via ?? "credits",
+      quotaRemaining: parsed.data.quota_remaining ?? null,
+      packCreditsSpent: parsed.data.pack_credits_spent ?? 0,
+    };
+  }
   const { code, message, price, balance } = parsed.data;
   return { ...creditFailure(code, message), price, balance };
 }

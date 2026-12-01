@@ -49,9 +49,10 @@ export function GeneratePanel({ fixtureId, options, balance, activeRequestId }: 
   const resumed = useRef(false);
 
   const option = options[selected];
-  const insufficient = option ? balance < option.price : true;
+  const insufficient = option ? !option.included && balance < option.price : true;
   const busy = phase.kind === "reserving" || phase.kind === "running";
   const rechargeHref = `/recharger?next=${encodeURIComponent(`/matchs/${fixtureId}`)}`;
+  const priceLabel = (o: GenerationOption) => (o.included ? "Inclus" : formatCredits(o.price));
 
   async function run(requestId: string) {
     setTracked(requestId);
@@ -88,7 +89,11 @@ export function GeneratePanel({ fixtureId, options, balance, activeRequestId }: 
     const result = await requestGenerationAction(fixtureId, option.marketCode, keyRef.current);
     if (!result.ok) {
       keyRef.current = null;
-      setPhase({ kind: "error", message: result.message, recharge: result.code === "INSUFFICIENT_BALANCE" });
+      setPhase({
+        kind: "error",
+        message: result.message,
+        recharge: ["INSUFFICIENT_BALANCE", "NO_SUBSCRIPTION", "PLAN_REQUIRED", "QUOTA_EXHAUSTED"].includes(result.code),
+      });
       if (result.code === "ALREADY_AVAILABLE" || result.code === "ALREADY_UNLOCKED") router.refresh();
       return;
     }
@@ -126,8 +131,8 @@ export function GeneratePanel({ fixtureId, options, balance, activeRequestId }: 
           Analyse PRONEX AI à la demande
         </CardTitle>
         <CardDescription>
-          Aucun pronostic n&apos;est encore publié pour ce match. Lancez l&apos;analyse : les crédits sont réservés, puis débités
-          seulement si l&apos;analyse réussit (sinon, ils vous sont rendus).
+          Aucun pronostic n&apos;est encore publié pour ce match. Lancez l&apos;analyse : elle n&apos;est décomptée de votre
+          abonnement (ou de vos crédits) que si elle réussit ; sinon, rien n&apos;est consommé.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -147,7 +152,7 @@ export function GeneratePanel({ fixtureId, options, balance, activeRequestId }: 
                   <input type="radio" name="generation-option" checked={selected === i} onChange={() => setSelected(i)} className="size-4 accent-pronex-violet" />
                   {o.label}
                 </span>
-                <span className="font-medium tabular-nums">{formatCredits(o.price)}</span>
+                <span className={o.included ? "font-medium text-success" : "font-medium tabular-nums"}>{priceLabel(o)}</span>
               </label>
             ))}
           </fieldset>
@@ -166,6 +171,9 @@ export function GeneratePanel({ fixtureId, options, balance, activeRequestId }: 
             <AlertDialogHeader>
               <AlertDialogTitle>Générer : {option?.label}</AlertDialogTitle>
               <AlertDialogDescription render={<div />}>
+                {option?.included ? (
+                  <p className="mt-2 text-sm">Payé avec vos packs (6 crédits) ou votre abonnement Illimité : rendu si l&apos;analyse échoue.</p>
+                ) : (
                 <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
                   <dt>Coût (réservé, débité si l&apos;analyse réussit)</dt>
                   <dd className="text-right font-medium tabular-nums">{option ? formatCredits(option.price) : "—"}</dd>
@@ -174,6 +182,7 @@ export function GeneratePanel({ fixtureId, options, balance, activeRequestId }: 
                   <dt>Solde après</dt>
                   <dd className="text-right tabular-nums">{insufficient || !option ? "—" : formatCredits(balance - option.price)}</dd>
                 </dl>
+                )}
               </AlertDialogDescription>
             </AlertDialogHeader>
             {phase.kind === "running" ? (
@@ -181,7 +190,9 @@ export function GeneratePanel({ fixtureId, options, balance, activeRequestId }: 
                 Analyse en cours…
               </p>
             ) : insufficient || (phase.kind === "error" && phase.recharge) ? (
-              <p className="text-sm text-destructive">Solde insuffisant : rechargez votre compte.</p>
+              <p className="text-sm text-destructive">
+                {phase.kind === "error" ? phase.message : "Cette analyse est accessible avec un abonnement PRONEX IA."}
+              </p>
             ) : phase.kind === "error" ? (
               <p className="text-sm text-destructive" role="alert">
                 {phase.message}
@@ -189,13 +200,13 @@ export function GeneratePanel({ fixtureId, options, balance, activeRequestId }: 
             ) : null}
             <AlertDialogFooter>
               <AlertDialogCancel disabled={busy}>Fermer</AlertDialogCancel>
-              {insufficient ? (
+              {insufficient || (phase.kind === "error" && phase.recharge) ? (
                 <Link href={rechargeHref} className={buttonVariants()}>
-                  Recharger
+                  Voir les offres
                 </Link>
               ) : (
                 <Button onClick={confirm} disabled={busy}>
-                  {phase.kind === "reserving" ? "Réservation…" : phase.kind === "running" ? "Analyse en cours…" : `Confirmer (${formatCredits(option?.price ?? 0)})`}
+                  {phase.kind === "reserving" ? "Réservation…" : phase.kind === "running" ? "Analyse en cours…" : option?.included ? "Lancer l'analyse" : `Confirmer (${formatCredits(option?.price ?? 0)})`}
                 </Button>
               )}
             </AlertDialogFooter>

@@ -30,7 +30,7 @@ export async function getOwnTopup(userId: string, topupId: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("topups")
-    .select("id, status, provider, provider_ref, credits, amount_xof, created_at, completed_at, pack:credit_packs(name)")
+    .select("id, kind, plan_code, status, provider, provider_ref, credits, amount_xof, created_at, completed_at, pack:credit_packs(name)")
     .eq("id", topupId)
     .eq("user_id", userId)
     .maybeSingle();

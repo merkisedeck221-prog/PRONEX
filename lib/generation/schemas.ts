@@ -57,7 +57,11 @@ const ERRORS: Record<string, string> = {
   ALREADY_UNLOCKED: "Vous avez déjà accès à cette analyse.",
   ALREADY_AVAILABLE: "L'analyse est déjà disponible : débloquez-la directement.",
   RATE_LIMIT: "Trop de demandes. Réessayez dans quelques minutes.",
-  INSUFFICIENT_BALANCE: "Solde insuffisant : rechargez votre compte.",
+  INSUFFICIENT_BALANCE: "Solde insuffisant : achetez un pack de crédits pour accéder aux analyses.",
+  NO_SUBSCRIPTION: "Achetez un pack de crédits ou l'abonnement Illimité pour accéder aux analyses PRONEX AI.",
+  PLAN_REQUIRED: "Cette analyse n'est pas incluse dans vos packs : choisissez un pack de niveau supérieur.",
+  QUOTA_EXHAUSTED: "Crédits insuffisants : rechargez un pack pour continuer.",
+  DAILY_LIMIT: "Limite quotidienne de votre abonnement atteinte. Réessayez demain.",
   INVALID_INPUT: "Requête invalide.",
 };
 

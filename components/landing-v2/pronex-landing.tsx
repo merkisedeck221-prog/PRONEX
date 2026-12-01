@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import { PronexMark } from "@/components/layout/pronex-mark";
 import { MARKET_CARDS } from "@/components/landing/markets";
 import type { LandingData } from "@/lib/catalog/landing";
+import { AI_LEVEL_LABELS, CATEGORY_LABELS, PLAN_FEATURES, isPlanCode, type AiLevel, type Category } from "@/lib/subscriptions/levels";
 
 /**
  * Landing PRONEX (refonte validée par le porteur le 27/11/2026) : mise en page,
@@ -19,7 +20,7 @@ import type { LandingData } from "@/lib/catalog/landing";
 
 type Props = {
   marketCodes: string[];
-  packs: LandingData["packs"];
+  plans: LandingData["plans"];
   pricing: LandingData["pricing"];
   competitions: LandingData["competitions"];
 };
@@ -155,7 +156,7 @@ const SHORT: Record<string, string> = {
 const STEPS: [string, string][] = [
   ["Découvrez les matchs", "Consultez les rencontres disponibles et choisissez le match qui vous intéresse. Forme, classement et confrontations sont en accès libre."],
   ["PRONEX AI analyse", "L'intelligence artificielle étudie les statistiques et les informations disponibles, puis donne probabilités, niveau de confiance et explication."],
-  ["Débloquez les pronostics", "Utilisez vos crédits pour un pronostic ou le match complet. Le prix est affiché avant chaque confirmation."],
+  ["Débloquez les pronostics", "Achetez un pack de crédits (6 crédits par pronostic) ou l'abonnement Illimité. Plus le pack est élevé, plus l'analyse est approfondie."],
   ["Suivez les résultats", "Retrouvez vos pronostics, leur statut et les performances. Gagné, perdu ou annulé : vérifié automatiquement après le match."],
 ];
 
@@ -183,7 +184,7 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 /* Photo de fond de chaque type de pronostic (5 photos générées, en alternance). */
 const MARKET_PHOTOS = [IMG.hero, IMG.sprint, IMG.aerial, IMG.net, IMG.cta];
 
-export function PronexLanding({ marketCodes, packs, pricing, competitions }: Props) {
+export function PronexLanding({ marketCodes, plans, competitions }: Props) {
   const comps = COMPETITIONS.map(([name, country, apiId]) => ({
     name,
     country,
@@ -193,9 +194,6 @@ export function PronexLanding({ marketCodes, packs, pricing, competitions }: Pro
 
   const markets = MARKET_CARDS.filter((m) => marketCodes.length === 0 || marketCodes.includes(m.code));
   const marketCount = markets.length;
-  const priceLine = pricing
-    ? `${pricing.marketMin === pricing.marketMax ? pricing.marketMin : `${pricing.marketMin} à ${pricing.marketMax}`}`
-    : null;
 
   /* Pronostics */
   const mkTrack = useRef<HTMLDivElement>(null);
@@ -216,7 +214,7 @@ export function PronexLanding({ marketCodes, packs, pricing, competitions }: Pro
 
   /* Engagements */
   const QUOTES = [
-    `“Le prix est affiché avant chaque confirmation, avec votre solde avant et après. Les crédits sont débités une seule fois et l'analyse s'affiche aussitôt.”`,
+    `“Vos crédits restants sont affichés avant chaque déblocage. Un pronostic n'est payé qu'une fois, et les crédits d'un match annulé sont rendus.”`,
     `“Chaque pronostic publié est vérifié automatiquement après le match. Les gagnés, les perdus et les annulés sont comptés, toujours : le taux de réussite de PRONEX AI est public.”`,
     `“Un pronostic est une estimation : il peut être perdu, même avec un niveau de confiance élevé. PRONEX ne garantit aucun gain. Réservé aux 18 ans et plus.”`,
   ];
@@ -233,7 +231,8 @@ export function PronexLanding({ marketCodes, packs, pricing, competitions }: Pro
     return () => clearInterval(id);
   }, [showQuote]);
 
-  /* Packs */
+  /* Formules */
+  const minPlan = plans.length ? Math.min(...plans.map((p) => p.price_xof)) : null;
   const plansRef = useRef<HTMLDivElement>(null);
   const [plan, setPlan] = useState(0);
   const planShift = () => {
@@ -243,7 +242,7 @@ export function PronexLanding({ marketCodes, packs, pricing, competitions }: Pro
   const [planOffset, setPlanOffset] = useState(0);
   const movePlan = (d: number) => {
     const visible = window.innerWidth > 1100 ? 3 : 1;
-    const next = Math.max(0, Math.min(packs.length - visible, plan + d));
+    const next = Math.max(0, Math.min(plans.length - visible, plan + d));
     setPlan(next);
     setPlanOffset(next * planShift());
   };
@@ -253,8 +252,8 @@ export function PronexLanding({ marketCodes, packs, pricing, competitions }: Pro
   const FAQ: [string, string][] = [
     ["Qu'est-ce que PRONEX ?", "PRONEX est une plateforme de pronostics football assistés par intelligence artificielle. Pour chaque match analysé, PRONEX AI propose une sélection, une probabilité estimée, un niveau de confiance et une explication. Ce sont des estimations : elles aident à comprendre une rencontre, elles ne garantissent aucun résultat."],
     ["Comment fonctionne PRONEX AI ?", "Pour chaque match, PRONEX AI rassemble les données disponibles (forme récente, classement, confrontations directes, absences signalées, statistiques) puis analyse la rencontre une seule fois. Chaque pronostic est contrôlé automatiquement avant d'être publié."],
-    ["Comment obtenir des crédits ?", `Une fois inscrit, vous achetez un pack depuis la page Recharger${packs.length ? ` (${packs.map((p) => `${p.name} : ${fr(p.price_xof)} FCFA pour ${p.credits} crédits`).join(" ; ")})` : ""}. Les crédits n'expirent pas et un reçu est disponible pour chaque achat.`],
-    ["Comment débloquer un pronostic ?", `Ouvrez la fiche d'un match, choisissez un pronostic ou le match complet, puis confirmez. Le prix${pricing ? ` (${priceLine} crédits${pricing.bundle ? `, ou ${pricing.bundle} pour le match complet moins ce que vous avez déjà payé` : ""})` : ""} est affiché avant la confirmation.`],
+    ["Comment acheter des crédits ?", `Une fois inscrit, choisissez un pack ou l'abonnement Illimité depuis la page Packs et abonnement${plans.length ? ` (${plans.map((p) => `${p.name} : ${fr(p.price_xof)} FCFA`).join(" ; ")})` : ""}. Les crédits d'un pack sont valables 30 jours ; l'abonnement Illimité dure 30 jours et ne se renouvelle pas automatiquement. Rien n'est activé avant la confirmation du paiement.`],
+    ["Comment débloquer un pronostic ?", "Ouvrez la fiche d'un match : chaque pronostic débloqué utilise 6 crédits de pack. Pronostics Classiques dès le pack Starter, Premium dès le pack Standard, VIP avec le pack Premium. L'abonnement Illimité donne tout, y compris le match complet, sans consommer de crédits."],
     ["Comment sont calculées les performances ?", "Après chaque match, les pronostics sont vérifiés automatiquement à partir du score officiel au temps réglementaire : gagné, perdu ou annulé. Le taux de réussite est égal aux gagnés divisés par (gagnés + perdus) ; les pronostics perdus sont toujours publiés."],
     ["PRONEX garantit-il des gains ?", "Non. Un pronostic de PRONEX AI est une estimation fondée sur des données : il peut être perdu, même avec un niveau de confiance élevé. PRONEX ne garantit aucun gain. Réservé aux personnes de 18 ans ou plus."],
   ];
@@ -339,10 +338,10 @@ export function PronexLanding({ marketCodes, packs, pricing, competitions }: Pro
               </div>
               <div className="card impact" data-a="scale">
                 <p className="k">EXEMPLE D&apos;ANALYSE</p>
-                <p className="pct" data-count={68} data-suffix={" %"}>0&nbsp;%</p>
+                <p className="pct" data-count={90} data-suffix={" %"}>0&nbsp;%</p>
                 <p className="lbl">Probabilité estimée</p>
                 <span className="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" strokeWidth="2" aria-hidden><path d="M5 20V12M10 20V6M15 20v-9M20 20V9" /></svg></span>
-                <div className="bars" data-bars="0.68" aria-hidden>{Array.from({ length: 22 }, (_, i) => <i key={i} />)}</div>
+                <div className="bars" data-bars="0.9" aria-hidden>{Array.from({ length: 22 }, (_, i) => <i key={i} />)}</div>
                 <div className="scale"><span>0&nbsp;%</span><span>100&nbsp;%</span></div>
                 <div className="rec">
                   <span>Chaque sélection affiche sa probabilité<br />et son niveau de confiance.</span>
@@ -432,17 +431,17 @@ export function PronexLanding({ marketCodes, packs, pricing, competitions }: Pro
               </div>
               <div className="why-a" data-a="down80">
                 <span className="icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg></span>
-                <b>{priceLine ?? "—"}</b>
-                <span>Crédits par pronostic, prix affiché avant</span>
+                <b>{plans.length || "—"}</b>
+                <span>Offres : 3 packs de crédits et l&apos;abonnement Illimité</span>
               </div>
               <div className="why-b" data-a="up20">
                 <span className="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M20 6 9 17l-5-5" /></svg></span>
-                {pricing?.bundle ? <b data-count={pricing.bundle} data-suffix={" crédits"}>0</b> : <b>Match complet</b>}
-                <span>Le match complet, moins ce que vous avez déjà payé</span>
+                <b>30 jours</b>
+                <span>{minPlan ? `Crédits valables 30 jours, dès ${fr(minPlan)} FCFA` : "Crédits valables 30 jours"}</span>
               </div>
             </div>
             <div className="why-row">
-              <div className="card ph has-img" data-a="up"><Photo src={IMG.sprint} sizes="(min-width: 1140px) 318px, 100vw" /><i className="shade" aria-hidden /><h4>Sans abonnement</h4><p>Payez à l&apos;unité.</p></div>
+              <div className="card ph has-img" data-a="up"><Photo src={IMG.sprint} sizes="(min-width: 1140px) 318px, 100vw" /><i className="shade" aria-hidden /><h4>Sans engagement</h4><p>Aucun renouvellement automatique.</p></div>
               <div className="card wide ph has-img" data-a="right"><Photo src={IMG.aerial} sizes="(min-width: 1140px) 802px, 100vw" /><i className="shade" aria-hidden /><h4>Résultats publics</h4><p>Gagnés, perdus et annulés&nbsp;: tout est compté.</p></div>
             </div>
           </div>
@@ -489,27 +488,35 @@ export function PronexLanding({ marketCodes, packs, pricing, competitions }: Pro
         {/* ================= TARIFS ================= */}
         <section className="pricing" id="tarifs" aria-labelledby="tarifs-titre">
           <div className="wrap">
-            <div data-a="up56"><Pill>Tarifs</Pill><h2 className="h2" id="tarifs-titre">Choisissez votre pack de crédits</h2></div>
-            {packs.length ? (
+            <div data-a="up56"><Pill>Tarifs</Pill><h2 className="h2" id="tarifs-titre">Choisissez votre offre</h2></div>
+            {plans.length ? (
               <>
                 <div className="plans-view" data-a="up">
                   <div className="plans" ref={plansRef} style={{ transform: `translateX(${-planOffset}px)` }}>
-                    {packs.map((p, i) => {
+                    {plans.map((p, i) => {
                       const k = STYLES[i % STYLES.length];
+                      const features = isPlanCode(p.code) ? PLAN_FEATURES[p.code] : [];
                       return (
-                        <article key={p.id} className={`plan ${k}${k === "photo" ? " ph has-img" : ""}`}>
+                        <article key={p.code} className={`plan ${k}${k === "photo" ? " ph has-img" : ""}`}>
                           {k === "photo" ? <Photo src={IMG.aerial} className="bg" sizes="367px" /> : null}
                           <div className="top">
-                            <div className="tags"><span>{p.is_featured ? "Recommandé" : p.name}</span><span>Paiement unique</span></div>
-                            <div className="trust">≈&nbsp;{fr(Math.round(p.price_xof / p.credits))}&nbsp;FCFA<br />par crédit</div>
+                            <div className="tags"><span>{p.code === "PREMIUM" ? "Recommandé" : p.name}</span><span>{p.duration_days} jours</span></div>
+                            <div className="trust">Niveau<br />{AI_LEVEL_LABELS[p.ai_level as AiLevel] ?? p.ai_level}</div>
                           </div>
                           <h4>{p.name}</h4>
-                          <p className="credits">{p.credits}<small>crédits</small></p>
-                          {pricing ? <p className="desc">Soit {Math.floor(p.credits / pricing.marketMin)} pronostics à {pricing.marketMin} crédits.</p> : null}
-                          <div className="price"><b>{fr(p.price_xof)}&nbsp;F</b><small>/ FCFA, une fois</small></div>
+                          <p className="credits">
+                            {p.monthly_quota ?? "∞"}
+                            <small>
+                              {p.monthly_quota
+                                ? `crédits · ${p.unit_cost > 0 ? Math.floor(p.monthly_quota / p.unit_cost) : 0} pronostics`
+                                : "pronostics illimités"}
+                            </small>
+                          </p>
+                          <p className="desc">Catégories : {p.categories.map((c) => CATEGORY_LABELS[c as Category] ?? c).join(", ")}.</p>
+                          <div className="price"><b>{fr(p.price_xof)}&nbsp;F</b><small>{p.kind === "subscription" ? `/ ${p.duration_days} jours` : `· valables ${p.duration_days} jours`}</small></div>
                           <p className="inc">Ce qui est inclus</p>
                           <ul>
-                            {[`Exactement ${p.credits} crédits, sans bonus`, "Crédits sans date d'expiration", "Sans abonnement", "Reçu pour chaque achat"].map((t) => (
+                            {features.map((t) => (
                               <li key={t}>
                                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><circle cx="8" cy="8" r="8" fill="#c9f13e" /><path d="M4.5 8.2l2.2 2.2 4.8-4.8" stroke="#000" strokeWidth="1.6" fill="none" /></svg>
                                 {t}
@@ -518,7 +525,7 @@ export function PronexLanding({ marketCodes, packs, pricing, competitions }: Pro
                           </ul>
                           <div className="foot">
                             <span>Choisir {p.name}</span>
-                            <Link className="go" href={`/connexion?next=${encodeURIComponent("/recharger")}`} aria-label={`Choisir le pack ${p.name}`}>{UP_RIGHT}</Link>
+                            <Link className="go" href={`/connexion?next=${encodeURIComponent("/recharger")}`} aria-label={`Choisir ${p.kind === "subscription" ? "l'abonnement" : "le pack"} ${p.name}`}>{UP_RIGHT}</Link>
                           </div>
                         </article>
                       );
@@ -526,18 +533,17 @@ export function PronexLanding({ marketCodes, packs, pricing, competitions }: Pro
                   </div>
                 </div>
                 <div className="pl-arrows">
-                  <button type="button" className="arr" onClick={() => movePlan(-1)} aria-label="Packs précédents">{LEFT}</button>
-                  <button type="button" className="arr l" onClick={() => movePlan(1)} aria-label="Packs suivants">{RIGHT}</button>
+                  <button type="button" className="arr" onClick={() => movePlan(-1)} aria-label="Offres précédentes">{LEFT}</button>
+                  <button type="button" className="arr l" onClick={() => movePlan(1)} aria-label="Offres suivantes">{RIGHT}</button>
                 </div>
               </>
             ) : (
-              <p className="note">Les packs de crédits sont momentanément indisponibles.</p>
+              <p className="note">Les offres sont momentanément indisponibles.</p>
             )}
-            {pricing ? (
-              <p className="note">
-                Un pronostic&nbsp;: {priceLine} crédits selon le type{pricing.bundle ? ` · Match complet : ${pricing.bundle} crédits, moins ce que vous avez déjà payé sur ce match.` : "."}
-              </p>
-            ) : null}
+            <p className="note">
+              Packs : 6 crédits par pronostic, crédits valables 30 jours. Illimité : abonnement de 30 jours, sans renouvellement automatique.
+              PRONEX AI ne garantit aucun résultat : un pack supérieur approfondit l&apos;analyse, il ne rend pas un pronostic plus sûr.
+            </p>
           </div>
         </section>
 
@@ -571,7 +577,7 @@ export function PronexLanding({ marketCodes, packs, pricing, competitions }: Pro
           <Photo src={IMG.cta} className="ctabg" sizes="100vw" />
           <div className="wrap">
             <h2 data-a="up56" id="cta-titre">Prêt à analyser le football autrement&nbsp;?</h2>
-            <p data-a="up56">Rejoignez PRONEX et découvrez les analyses de notre intelligence artificielle. Inscription gratuite, paiement à l&apos;unité, sans abonnement.</p>
+            <p data-a="up56">Rejoignez PRONEX et découvrez les analyses de notre intelligence artificielle. Inscription gratuite, packs de crédits et abonnement sans engagement.</p>
             <div className="ctas" data-a="up56">
               <Link className="btn btn-lime" href="/inscription">Créer mon compte <span className="dot">{ARROW}</span></Link>
               <Link className="btn btn-glass" href="/performances">Voir les performances <span className="dot">{ARROW}</span></Link>

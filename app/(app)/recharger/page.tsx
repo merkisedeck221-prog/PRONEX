@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
+import { CheckIcon, SparklesIcon } from "lucide-react";
 import { TestPaymentBanner } from "@/components/payments/test-payment-banner";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { requireUser } from "@/lib/auth/session";
 import { getWalletBalance } from "@/lib/credits/queries";
 import { getPaymentProvider, isMockPaymentAllowedFor } from "@/lib/payments";
-import { isMaintenanceMode, listActivePacks } from "@/lib/payments/queries";
+import { isMaintenanceMode } from "@/lib/payments/queries";
+import { AI_LEVEL_LABELS, CATEGORY_LABELS, PLAN_FEATURES, PLAN_LABELS, packCreditsLabel } from "@/lib/subscriptions/levels";
+import { getMySubscriptions, listActivePlans } from "@/lib/subscriptions/queries";
 import { cn } from "@/lib/utils";
 import { formatDateTime, resolveTimezone } from "@/lib/utils/dates";
 import { formatCredits, formatXof } from "@/lib/utils/format";
-import { TopupForm } from "./topup-form";
+import { SubscribeForm } from "./subscribe-form";
 
-export const metadata: Metadata = { title: "Acheter des crédits · PRONEX" };
+export const metadata: Metadata = { title: "Packs et abonnement · PRONEX IA" };
 
 function currentProvider() {
   try {
@@ -21,105 +24,163 @@ function currentProvider() {
 }
 
 /**
- * Page d'achat de crédits PRONEX : packs fixes, chaque pack crédite EXACTEMENT
- * le nombre de crédits affiché (aucun bonus). Prix et crédits lus en base.
+ * Offres PRONEX IA (décision du porteur du 01/12/2026) : 3 packs de crédits à
+ * niveau (6 crédits par pronostic, crédits valables 30 jours) et l'abonnement
+ * mensuel Illimité. Prix, crédits, niveaux et catégories LUS EN BASE ; les
+ * droits sont appliqués par la base au moment du déblocage.
  */
-export default async function RechargerPage({ searchParams }: PageProps<"/recharger">) {
+export default async function AbonnementsPage({ searchParams }: PageProps<"/recharger">) {
   const user = await requireUser();
-  const next = safeNextPath((await searchParams).next, "/portefeuille");
-  const [packs, balance, maintenance] = await Promise.all([listActivePacks(), getWalletBalance(user.id), isMaintenanceMode()]);
+  const next = safeNextPath((await searchParams).next, "/recharger");
+  const [plans, mine, balance, maintenance] = await Promise.all([
+    listActivePlans(),
+    getMySubscriptions(user.id),
+    getWalletBalance(user.id),
+    isMaintenanceMode(),
+  ]);
+  const timezone = resolveTimezone(user.profile.timezone);
   const configured = currentProvider();
-  // C1 : en production, le paiement simulé n'est proposé qu'aux administrateurs.
+  // Audit C1 : en production, le paiement simulé n'est proposé qu'aux administrateurs.
   const provider = configured && (configured.name !== "mock" || isMockPaymentAllowedFor(user.profile.role)) ? configured : null;
   const comingSoon = configured !== null && provider === null;
-  const timezone = resolveTimezone(user.profile.timezone);
+  const current = mine.current;
 
   return (
     <main className="w-full flex-1">
-      <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-10">
-        <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-2">
-            <p className="text-xs font-semibold tracking-[0.3em] text-pronex-pink">PRONEX</p>
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Acheter des crédits</h1>
-            <p className="max-w-md text-sm text-pronex-gray">
-              Choisissez un pack : vous recevez exactement le nombre de crédits indiqué.
-            </p>
-          </div>
-          <div className="rounded-xl border border-white/10 bg-white/5 px-5 py-4">
-            <p className="text-xs uppercase tracking-wider text-pronex-gray">Votre solde</p>
-            <p className="text-2xl font-bold tabular-nums">{formatCredits(balance ?? 0)}</p>
-          </div>
+      <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-10">
+        <header className="space-y-2">
+          <p className="text-xs font-semibold tracking-[0.3em] text-muted-foreground uppercase">PRONEX IA</p>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Packs et abonnement</h1>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            Un pack donne des crédits valables 30 jours : chaque pronostic débloqué utilise 6 crédits. Plus le pack est élevé, plus
+            l&apos;analyse est approfondie. L&apos;abonnement Illimité donne tout pendant 30 jours, sans consommer de crédits.
+            L&apos;IA ne garantit jamais un résultat et signale toujours les données manquantes.
+          </p>
         </header>
 
-        {provider?.isTest ? <TestPaymentBanner /> : null}
+        {current || mine.packs.length > 0 ? (
+          <section aria-labelledby="mes-credits" className="rounded-[20px] bg-[#042644] p-5 text-[#fff] sm:p-6">
+            <h2 id="mes-credits" className="flex items-center gap-2 text-sm tracking-[0.2em] text-[#fff]/70 uppercase">
+              <SparklesIcon className="size-4 text-[#c9f13e]" aria-hidden />
+              Mes packs et abonnement
+            </h2>
+            {current ? (
+              <p className="mt-2 text-2xl font-semibold">
+                Abonnement {PLAN_LABELS[current.plan_code]} · jusqu&apos;au {formatDateTime(current.ends_at, timezone)}
+              </p>
+            ) : (
+              <p className="mt-2 text-2xl font-semibold">
+                {mine.packCredits} crédit{mine.packCredits > 1 ? "s" : ""} de pack · {Math.floor(mine.packCredits / 6)} pronostic
+                {Math.floor(mine.packCredits / 6) > 1 ? "s" : ""}
+              </p>
+            )}
+            {mine.packs.length > 0 ? (
+              <ul className="mt-3 space-y-1 text-sm text-[#fff]/85">
+                {mine.packs.map((pack) => (
+                  <li key={pack.id}>
+                    Pack {PLAN_LABELS[pack.plan_code]} (niveau {AI_LEVEL_LABELS[pack.ai_level]}) :{" "}
+                    {packCreditsLabel(Math.max(0, (pack.quota_total ?? 0) - pack.quota_used), pack.unit_cost)} · expire le{" "}
+                    {formatDateTime(pack.ends_at, timezone)}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {mine.upcoming.length > 0 ? (
+              <p className="mt-3 text-sm text-[#fff]/70">
+                Ensuite : {mine.upcoming.map((s) => `${PLAN_LABELS[s.plan_code]} à partir du ${formatDateTime(s.starts_at, timezone)}`).join(" ; ")}.
+              </p>
+            ) : null}
+          </section>
+        ) : null}
 
+        {provider?.isTest ? <TestPaymentBanner /> : null}
         {maintenance ? (
-          <p className="rounded-lg border border-pronex-pink/40 bg-pronex-pink/10 p-3 text-sm" role="alert">
+          <p className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm" role="alert">
             Les achats sont momentanément suspendus pour maintenance. Réessayez plus tard.
           </p>
         ) : null}
         {comingSoon ? (
-          <p className="rounded-lg border border-border bg-card p-4 text-sm" role="status">
-            <strong className="font-semibold">Paiement bientôt disponible.</strong> L&apos;achat de crédits par Mobile Money
-            ouvrira très prochainement. Les packs ci-dessous vous donnent un aperçu des tarifs.
+          <p className="rounded-xl border border-border bg-card p-4 text-sm" role="status">
+            <strong className="font-semibold">Paiement bientôt disponible.</strong> Le paiement par Mobile Money ouvrira très
+            prochainement. Les offres ci-dessous vous présentent les tarifs.
           </p>
         ) : !provider ? (
-          <p className="rounded-lg border border-pronex-pink/40 bg-pronex-pink/10 p-3 text-sm" role="alert">
+          <p className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm" role="alert">
             Le paiement est momentanément indisponible.
           </p>
         ) : null}
 
-        {packs.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-white/15 px-4 py-10 text-center text-pronex-gray">
-            Aucun pack n&apos;est disponible pour le moment.
+        {plans.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-muted-foreground">
+            Aucune offre n&apos;est disponible pour le moment.
           </p>
         ) : (
-          <ul className="pronex-stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {packs.map((pack) => (
-              <li
-                key={pack.id}
-                className={cn(
-                  "pronex-lift relative rounded-[20px] p-[2px]",
-                  pack.is_featured ? "bg-[#c9f13e]" : "bg-white/10",
-                )}
-              >
-                <article className="flex h-full flex-col gap-5 rounded-[18px] bg-pronex-night p-6">
-                  <div className="flex min-h-7 items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold tracking-[0.2em] uppercase">{pack.name}</h2>
-                    {pack.is_featured ? (
-                      <span className="rounded-full bg-[#c9f13e] px-3 py-1 text-xs font-semibold text-[#000]">
-                        Recommandé
+          <ul className="pronex-stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {plans.map((plan) => {
+              const featured = plan.code === "PREMIUM";
+              return (
+                <li key={plan.code} className={cn("pronex-lift relative rounded-[20px] p-[2px]", featured ? "bg-[#c9f13e]" : "bg-border")}>
+                  <article className="flex h-full flex-col gap-4 rounded-[18px] bg-card p-6">
+                    <div className="flex min-h-7 items-center justify-between gap-2">
+                      <h2 className="text-sm font-semibold tracking-[0.2em] uppercase">
+                        {plan.kind === "pack" ? "Pack " : ""}
+                        {PLAN_LABELS[plan.code]}
+                      </h2>
+                      {featured ? (
+                        <span className="rounded-full bg-[#c9f13e] px-3 py-1 text-xs font-semibold text-[#000]">Recommandé</span>
+                      ) : null}
+                    </div>
+                    <div>
+                      <p className="text-3xl font-bold tabular-nums">{formatXof(plan.price_xof)}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {plan.kind === "pack"
+                          ? `crédits valables ${plan.duration_days} jours · niveau ${AI_LEVEL_LABELS[plan.ai_level]}`
+                          : `abonnement de ${plan.duration_days} jours · niveau ${AI_LEVEL_LABELS[plan.ai_level]}`}
+                      </p>
+                    </div>
+                    <p className="text-sm font-medium">
+                      {plan.monthly_quota === null ? "Pronostics illimités, sans crédits" : packCreditsLabel(plan.monthly_quota, plan.unit_cost)}
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        Catégories : {plan.categories.map((c) => CATEGORY_LABELS[c]).join(", ")}
                       </span>
-                    ) : null}
-                  </div>
-                  <div>
-                    <p className="text-4xl font-bold tabular-nums">{pack.credits}</p>
-                    <p className="text-sm text-pronex-gray">crédits</p>
-                  </div>
-                  <p className="text-xl font-semibold tabular-nums">{formatXof(pack.price_xof)}</p>
-                  {pack.description ? <p className="text-sm text-pronex-gray">{pack.description}</p> : null}
-                  {pack.available_until ? (
-                    <p className="text-xs text-pronex-gray">Offre valable jusqu&apos;au {formatDateTime(pack.available_until, timezone)}</p>
-                  ) : null}
-                  <div className="mt-auto">
-                    <TopupForm
-                      packId={pack.id}
-                      next={next}
-                      label={`Acheter ${pack.credits} crédits`}
-                      disabled={maintenance || !provider}
-                      featured={pack.is_featured}
-                    />
-                  </div>
-                </article>
-              </li>
-            ))}
+                    </p>
+                    <ul className="space-y-2 text-sm text-muted-foreground">
+                      {PLAN_FEATURES[plan.code].map((feature) => (
+                        <li key={feature} className="flex gap-2">
+                          <CheckIcon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-auto">
+                      <SubscribeForm
+                        planCode={plan.code}
+                        next={next}
+                        label={plan.kind === "pack" ? `Acheter le pack ${PLAN_LABELS[plan.code]}` : `S'abonner à ${PLAN_LABELS[plan.code]}`}
+                        disabled={maintenance || !provider}
+                        featured={featured}
+                      />
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
           </ul>
         )}
 
-        <p className="text-xs text-pronex-gray">
-          Paiement confirmé par le prestataire avant tout crédit. Les crédits servent uniquement à débloquer des pronostics :
-          ils ne sont ni remboursables en argent ni convertibles, et n&apos;expirent pas.
-        </p>
+        <div className="space-y-1 text-xs text-muted-foreground">
+          <p>
+            Packs : 6 crédits par pronostic, crédits valables 30 jours après l&apos;achat (les crédits non utilisés expirent). Plusieurs
+            packs peuvent être actifs : les crédits qui expirent le plus tôt sont utilisés d&apos;abord.
+          </p>
+          <p>
+            Abonnement Illimité : 30 jours, sans renouvellement automatique. Si vous en avez déjà un, le nouveau commence à sa date de fin.
+          </p>
+          <p>Paiement confirmé par le prestataire avant toute activation. Les crédits d&apos;un pronostic de match annulé sont rendus.</p>
+          {balance !== null && balance > 0 ? (
+            <p>Vos {formatCredits(balance)} déjà acquis restent utilisables pour débloquer des pronostics.</p>
+          ) : null}
+        </div>
       </div>
     </main>
   );

@@ -327,6 +327,15 @@ Voir `docs/AUDIT-FINANCIER.md` : une soixantaine d'attaques réelles sur la base
 
 Voir `docs/PENTEST.md` : 12 scénarios (admin, rôle, IDOR, autres comptes, solde, paiement simulé, codes promo, XSS stockée et réfléchie, CSRF, téléversement, extraction de clés, injection de consignes IA, API directe) ; aucune attaque réussie. Correction : vrais 404 sur les fiches introuvables (`loading.tsx` dans des groupes de routes, test `tests/loading-placement.test.ts`).
 
+## 9 novodecies. Abonnements (01/12/2026)
+
+- Décision finale : packs de crédits à niveau (6 crédits par pronostic, 30 jours) + abonnement Illimité. Le lot qui paie est choisi en SQL (`private.pick_lot`, non exposé à l'API) sous le verrou du portefeuille ; crédits et coût figés par lot (`protect_subscription`) ; 30 déblocages simultanés sur un pack à 6 crédits : un seul réussit.
+
+- `subscriptions` : RLS en lecture (titulaire ou admin), aucun droit d'écriture pour `anon` / `authenticated` ; conditions figées par déclencheur. `subscription_plans` : lecture des formules actives, modification réservée à `is_admin()` (aal2) sur une liste de colonnes.
+- Droits vérifiés en SQL à chaque déblocage (catégorie, quota sous verrou `FOR UPDATE`, limite quotidienne) ; profondeur d'analyse filtrée en SQL : l'interface ne reçoit jamais plus que le niveau acheté.
+- Paiement d'abonnement : même circuit `apply_payment` (anti-rejeu, montant et devise contrôlés) ; la Server Action ne reçoit que le code de formule ; limite `subscription_start_user` (10 / h) en plus de la limite SQL des paiements en attente.
+- Contournements joués sur la base de test (écriture directe, prolongation, changement de niveau, remise à zéro du quota, fonctions admin, prix forgé, 30 requêtes simultanées) : tous refusés. Détails : `docs/RAPPORT-ABONNEMENTS.md` § 4.
+
 ## 10. Points ouverts et risques acceptés
 
 1. ⚠️ **`picomatch`** (outils de développement uniquement) : voir § 8.

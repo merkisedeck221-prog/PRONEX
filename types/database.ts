@@ -80,6 +80,7 @@ export type Database = {
           stage_updated_at: string | null
           started_at: string | null
           status: string
+          subscription_id: string | null
           updated_at: string
           user_id: string
         }
@@ -98,6 +99,7 @@ export type Database = {
           stage_updated_at?: string | null
           started_at?: string | null
           status?: string
+          subscription_id?: string | null
           updated_at?: string
           user_id: string
         }
@@ -116,10 +118,47 @@ export type Database = {
           stage_updated_at?: string | null
           started_at?: string | null
           status?: string
+          subscription_id?: string | null
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "generation_requests_fixture_id_fkey"
+            columns: ["fixture_id"]
+            isOneToOne: false
+            referencedRelation: "fixtures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "generation_requests_hold_transaction_id_fkey"
+            columns: ["hold_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "credit_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "generation_requests_market_code_fkey"
+            columns: ["market_code"]
+            isOneToOne: false
+            referencedRelation: "markets"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "generation_requests_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "generation_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       health_reports: {
         Row: {
@@ -509,6 +548,7 @@ export type Database = {
       }
       markets: {
         Row: {
+          category: string
           code: string
           created_at: string
           description: string | null
@@ -518,6 +558,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          category?: string
           code: string
           created_at?: string
           description?: string | null
@@ -527,6 +568,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          category?: string
           code?: string
           created_at?: string
           description?: string | null
@@ -1067,6 +1109,152 @@ export type Database = {
           },
         ]
       }
+      subscription_plans: {
+        Row: {
+          ai_level: string
+          categories: string[]
+          code: string
+          created_at: string
+          daily_unlock_limit: number
+          description: string | null
+          duration_days: number
+          is_active: boolean
+          kind: string
+          unit_cost: number
+          monthly_quota: number | null
+          name: string
+          price_xof: number
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          ai_level: string
+          categories: string[]
+          code: string
+          created_at?: string
+          daily_unlock_limit?: number
+          description?: string | null
+          duration_days?: number
+          is_active?: boolean
+          kind?: string
+          unit_cost?: number
+          monthly_quota?: number | null
+          name: string
+          price_xof: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          ai_level?: string
+          categories?: string[]
+          code?: string
+          created_at?: string
+          daily_unlock_limit?: number
+          description?: string | null
+          duration_days?: number
+          is_active?: boolean
+          kind?: string
+          unit_cost?: number
+          monthly_quota?: number | null
+          name?: string
+          price_xof?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          ai_level: string
+          categories: string[]
+          created_at: string
+          daily_unlock_limit: number
+          ends_at: string
+          grant_reason: string | null
+          granted_by: string | null
+          id: string
+          kind: string
+          unit_cost: number
+          plan_code: string
+          price_xof: number
+          quota_total: number | null
+          quota_used: number
+          starts_at: string
+          topup_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ai_level: string
+          categories: string[]
+          created_at?: string
+          daily_unlock_limit: number
+          ends_at: string
+          grant_reason?: string | null
+          granted_by?: string | null
+          id?: string
+          kind?: string
+          unit_cost?: number
+          plan_code: string
+          price_xof: number
+          quota_total?: number | null
+          quota_used?: number
+          starts_at: string
+          topup_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ai_level?: string
+          categories?: string[]
+          created_at?: string
+          daily_unlock_limit?: number
+          ends_at?: string
+          grant_reason?: string | null
+          granted_by?: string | null
+          id?: string
+          kind?: string
+          unit_cost?: number
+          plan_code?: string
+          price_xof?: number
+          quota_total?: number | null
+          quota_used?: number
+          starts_at?: string
+          topup_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_plan_code_fkey"
+            columns: ["plan_code"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "subscriptions_topup_id_fkey"
+            columns: ["topup_id"]
+            isOneToOne: true
+            referencedRelation: "topups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sync_runs: {
         Row: {
           api_calls: number
@@ -1153,14 +1341,16 @@ export type Database = {
           created_at: string
           credits: number
           id: string
+          kind: string
           pack_id: number | null
+          plan_code: string | null
+          promo_bonus_credits: number
+          promo_code_id: number | null
           provider: string
           provider_ref: string | null
           status: Database["public"]["Enums"]["topup_status"]
           updated_at: string
           user_id: string
-          promo_bonus_credits: number
-          promo_code_id: number | null
         }
         Insert: {
           amount_xof: number
@@ -1169,14 +1359,16 @@ export type Database = {
           created_at?: string
           credits: number
           id?: string
+          kind?: string
           pack_id?: number | null
+          plan_code?: string | null
+          promo_bonus_credits?: number
+          promo_code_id?: number | null
           provider: string
           provider_ref?: string | null
           status?: Database["public"]["Enums"]["topup_status"]
           updated_at?: string
           user_id: string
-          promo_bonus_credits?: number
-          promo_code_id?: number | null
         }
         Update: {
           amount_xof?: number
@@ -1185,14 +1377,16 @@ export type Database = {
           created_at?: string
           credits?: number
           id?: string
+          kind?: string
           pack_id?: number | null
+          plan_code?: string | null
+          promo_bonus_credits?: number
+          promo_code_id?: number | null
           provider?: string
           provider_ref?: string | null
           status?: Database["public"]["Enums"]["topup_status"]
           updated_at?: string
           user_id?: string
-          promo_bonus_credits?: number
-          promo_code_id?: number | null
         }
         Relationships: [
           {
@@ -1200,6 +1394,20 @@ export type Database = {
             columns: ["pack_id"]
             isOneToOne: false
             referencedRelation: "credit_packs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "topups_plan_code_fkey"
+            columns: ["plan_code"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "topups_promo_code_id_fkey"
+            columns: ["promo_code_id"]
+            isOneToOne: false
+            referencedRelation: "promo_codes"
             referencedColumns: ["id"]
           },
           {
@@ -1285,34 +1493,40 @@ export type Database = {
       }
       unlocks: {
         Row: {
+          ai_level: string | null
           created_at: string
           credits_spent: number
           fixture_id: number
           id: number
           market_code: string | null
           refunded_at: string | null
+          subscription_id: string | null
           transaction_id: number | null
           updated_at: string
           user_id: string
         }
         Insert: {
+          ai_level?: string | null
           created_at?: string
           credits_spent: number
           fixture_id: number
           id?: never
           market_code?: string | null
           refunded_at?: string | null
+          subscription_id?: string | null
           transaction_id?: number | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          ai_level?: string | null
           created_at?: string
           credits_spent?: number
           fixture_id?: number
           id?: never
           market_code?: string | null
           refunded_at?: string | null
+          subscription_id?: string | null
           transaction_id?: number | null
           updated_at?: string
           user_id?: string
@@ -1331,6 +1545,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "markets"
             referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "unlocks_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "unlocks_transaction_id_fkey"
@@ -1391,6 +1612,10 @@ export type Database = {
       }
       admin_generation_requests: { Args: { p_limit?: number }; Returns: Json }
       admin_get_user: { Args: { p_user_id: string }; Returns: Json }
+      admin_grant_subscription: {
+        Args: { p_plan_code: string; p_reason: string; p_user_id: string }
+        Returns: Json
+      }
       admin_list_users: {
         Args: { p_limit?: number; p_offset?: number; p_search?: string; p_sort?: string; p_status?: string }
         Returns: Json
@@ -1425,6 +1650,10 @@ export type Database = {
       run_health_check: { Args: never; Returns: Json }
       admin_adjust_balance: {
         Args: { p_amount: number; p_reason: string; p_user_id: string }
+        Returns: Json
+      }
+      admin_subscription_stats: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       apply_payment: {
@@ -1529,6 +1758,10 @@ export type Database = {
         Returns: Database["public"]["Enums"]["prediction_result"]
       }
       start_generation: { Args: { p_request_id: string }; Returns: Json }
+      start_subscription: {
+        Args: { p_plan_code: string; p_provider: string }
+        Returns: Json
+      }
       start_topup: {
         Args: { p_pack_id: number; p_promo_code?: string; p_provider: string }
         Returns: Json

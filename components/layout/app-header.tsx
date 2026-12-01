@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BellIcon, CoinsIcon } from "lucide-react";
+import { BellIcon, CoinsIcon, SparklesIcon } from "lucide-react";
 import { AppNav } from "@/components/layout/app-nav";
 import { Brand } from "@/components/layout/brand";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -11,11 +11,14 @@ import { formatCredits } from "@/lib/utils/format";
 export function AppHeader({
   displayName,
   balance,
+  plan = null,
   isAdmin,
   unreadCount = 0,
 }: {
   displayName: string;
   balance: number | null;
+  /** Abonnement en cours : nom de la formule et pronostics restants (null = illimité). */
+  plan?: { name: string; remaining: number | null } | null;
   isAdmin: boolean;
   unreadCount?: number;
 }) {
@@ -27,15 +30,35 @@ export function AppHeader({
           <AppNav />
         </div>
         <div className="flex items-center gap-1.5">
-          <Link
-            href="/recharger"
-            className="flex h-9 items-center gap-1.5 rounded-full bg-[#c9f13e] px-3 text-sm font-semibold text-[#000] tabular-nums transition-colors hover:bg-[#d6f84f] pointer-coarse:h-11"
-            aria-label={balance === null ? "Solde indisponible : acheter des crédits" : `Solde : ${formatCredits(balance)}. Acheter des crédits`}
-          >
-            <CoinsIcon className="size-4" aria-hidden />
-            {balance === null ? "—" : balance}
-            <span className="hidden font-normal text-[#000]/70 sm:inline lg:hidden xl:inline">{balance !== null && Math.abs(balance) <= 1 ? "crédit" : "crédits"}</span>
-          </Link>
+          {plan ? (
+            <Link
+              href="/recharger"
+              className="flex h-9 items-center gap-1.5 rounded-full bg-[#c9f13e] px-3 text-sm font-semibold text-[#000] tabular-nums transition-colors hover:bg-[#d6f84f] pointer-coarse:h-11"
+              aria-label={plan.remaining === null ? `Abonnement ${plan.name} : pronostics illimités` : `${plan.remaining} crédits de packs disponibles`}
+            >
+              <SparklesIcon className="size-4" aria-hidden />
+              <span className="hidden sm:inline">{plan.remaining === null ? plan.name : "Crédits"}</span>
+              <span>{plan.remaining === null ? "∞" : plan.remaining}</span>
+            </Link>
+          ) : balance !== null && balance > 0 ? (
+            <Link
+              href="/recharger"
+              className="flex h-9 items-center gap-1.5 rounded-full bg-[#c9f13e] px-3 text-sm font-semibold text-[#000] tabular-nums transition-colors hover:bg-[#d6f84f] pointer-coarse:h-11"
+              aria-label={`Solde : ${formatCredits(balance)}. Voir les offres`}
+            >
+              <CoinsIcon className="size-4" aria-hidden />
+              {balance}
+              <span className="hidden font-normal text-[#000]/70 sm:inline lg:hidden xl:inline">{Math.abs(balance) <= 1 ? "crédit" : "crédits"}</span>
+            </Link>
+          ) : (
+            <Link
+              href="/recharger"
+              className="flex h-9 items-center gap-1.5 rounded-full bg-[#c9f13e] px-3 text-sm font-semibold text-[#000] transition-colors hover:bg-[#d6f84f] pointer-coarse:h-11"
+            >
+              <SparklesIcon className="size-4" aria-hidden />
+              Offres
+            </Link>
+          )}
           <ThemeToggle />
           <Link
             href="/notifications"

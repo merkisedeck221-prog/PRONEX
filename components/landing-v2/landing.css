@@ -444,3 +444,12 @@
 .pxl .mk .code,.pxl .mk .num,.pxl .mk .glass{z-index:2}
 @media (max-width:1100px){.pxl .lg-tile{width:88px;height:88px;border-radius:22px}.pxl .lg-tile img{width:56px;height:56px}}
 .pxl .lg-dot{width:28px;height:28px}.pxl .lg-dot img{width:20px;height:20px}
+
+/* Abonnements (01/12/2026) : les listes de capacités sont plus longues que celles des packs.
+   Hauteur libre (minimum conservé) et pied de carte dans le flux : aucun texte ne se chevauche. */
+.pxl .plans{align-items:stretch}
+.pxl .plan{height:auto;min-height:446px;display:flex;flex-direction:column}
+.pxl .plan ul{margin-bottom:20px}
+.pxl .plan li{align-items:flex-start;line-height:1.45;padding:3px 0}
+.pxl .plan li svg{flex:none;margin-top:2px}
+.pxl .plan .foot{position:relative;left:auto;right:auto;bottom:auto;margin-top:auto;padding-top:8px}

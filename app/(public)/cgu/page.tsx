@@ -37,15 +37,30 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>4. Crédits</h2>
+        <h2>4. Packs de crédits et abonnement</h2>
         <ul>
-          <li>Les crédits s&apos;achètent par packs et servent uniquement à débloquer des pronostics.</li>
-          <li>Les crédits n&apos;expirent pas.</li>
-          <li>Le prix en crédits est affiché avant chaque déblocage ; un pronostic débloqué n&apos;est jamais facturé deux fois.</li>
           <li>
-            Les crédits ne sont <strong>ni remboursables ni convertibles en argent</strong>, sauf dans un cas : si un
-            match est annulé ou reporté de plus de 48 heures, les crédits dépensés sur ce match sont automatiquement
-            recrédités sur votre compte.
+            L&apos;accès aux pronostics se fait par des <strong>packs de crédits</strong> (Starter, Standard, Premium) ou par
+            l&apos;<strong>abonnement Illimité de 30 jours</strong>. Rien n&apos;est activé avant la confirmation du paiement ; aucun achat ne
+            se renouvelle automatiquement.
+          </li>
+          <li>
+            Chaque pronostic débloqué avec un pack utilise un nombre de crédits affiché avant la confirmation. Les crédits d&apos;un pack sont
+            <strong> valables 30 jours après l&apos;achat</strong> : les crédits non utilisés à cette date expirent. Chaque pack donne accès à
+            certaines catégories de pronostics et à un niveau d&apos;analyse.
+          </li>
+          <li>
+            L&apos;abonnement Illimité donne accès à toutes les catégories sans consommer de crédits, dans la limite quotidienne destinée à
+            empêcher les abus.
+          </li>
+          <li>Un pack ou un abonnement supérieur approfondit l&apos;analyse ; il ne garantit pas un meilleur résultat.</li>
+          <li>
+            Un pronostic n&apos;est payé qu&apos;une fois. Si un match est annulé ou reporté de plus de 48 heures, les crédits utilisés sur ce
+            match sont rendus au pack d&apos;origine s&apos;il est encore valable.
+          </li>
+          <li>
+            Les crédits achetés avant les packs à niveau restent utilisables pour débloquer des pronostics. Les crédits ne sont
+            <strong> ni remboursables ni convertibles en argent</strong>.
           </li>
           <li>Le résultat d&apos;un match ne donne jamais lieu à un remboursement.</li>
         </ul>

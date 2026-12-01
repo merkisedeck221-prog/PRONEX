@@ -19,7 +19,7 @@ import { formatXof } from "@/lib/utils/format";
  * marqué `is_featured` (PREMIUM). Prix des pronostics lus dans `pricing_rules`.
  * Le prix par crédit est un simple calcul à partir des prix réels.
  */
-type Pack = LandingData["packs"][number];
+type Pack = { id: number; name: string; credits: number; price_xof: number; is_featured: boolean }[][number];
 
 const FORMAT = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 
