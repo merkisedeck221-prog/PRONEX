@@ -338,10 +338,10 @@ export function PronexLanding({ marketCodes, plans, competitions }: Props) {
               </div>
               <div className="card impact" data-a="scale">
                 <p className="k">EXEMPLE D&apos;ANALYSE</p>
-                <p className="pct" data-count={99} data-suffix={" %"}>0&nbsp;%</p>
+                <p className="pct" data-count={90} data-suffix={" %"}>0&nbsp;%</p>
                 <p className="lbl">Probabilité estimée</p>
                 <span className="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" strokeWidth="2" aria-hidden><path d="M5 20V12M10 20V6M15 20v-9M20 20V9" /></svg></span>
-                <div className="bars" data-bars="0.99" aria-hidden>{Array.from({ length: 22 }, (_, i) => <i key={i} />)}</div>
+                <div className="bars" data-bars="0.9" aria-hidden>{Array.from({ length: 22 }, (_, i) => <i key={i} />)}</div>
                 <div className="scale"><span>0&nbsp;%</span><span>100&nbsp;%</span></div>
                 <div className="rec">
                   <span>Chaque sélection affiche sa probabilité<br />et son niveau de confiance.</span>
