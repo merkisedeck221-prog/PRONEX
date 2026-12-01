@@ -295,13 +295,31 @@ Demande du porteur : revoir et durcir la sécurité côté utilisateur, administ
 5. **En-têtes HTTP** : barre d'outils Vercel retirée de la CSP en production ; ajout de `Cross-Origin-Resource-Policy: same-site` et `X-DNS-Prefetch-Control: off`.
 
 **À faire par le porteur (réglages hors code)**
-- Supabase → Authentification : activer la **confirmation de l'e-mail** (avec le SMTP), passer la **longueur minimale du mot de passe à 10** et exiger lettres + chiffres ; protection contre les mots de passe divulgués (offre Pro).
+- Supabase → Authentification : activer la **confirmation de l'e-mail** (avec le SMTP), garder la **longueur minimale à 8** (cahier des charges) et exiger **lettres + chiffres** (même règle que le site depuis le 30/11) ; protection contre les mots de passe divulgués (offre Pro).
 - Activer la **double authentification** sur les comptes GitHub, Vercel, Supabase et OpenAI du porteur.
 - Supabase Pro : sauvegardes quotidiennes.
+
+## 9 sexdecies. Correction des vulnérabilités de l'audit (30/11/2026)
+
+| Réf. | Gravité | Correction | Vérification |
+|---|---|---|---|
+| C1 | Critique | Paiement simulé (crédits sans argent réel) **réservé aux administrateurs en production** : contrôle serveur dans `startTopupAction`, `simulateMockPaymentAction` et la page `/recharger/paiement-simule/[id]` (`isMockPaymentAllowedFor`, règle pure `canUseMockPayment`). Les utilisateurs voient « Paiement bientôt disponible ». Réouverture uniquement par décision explicite : `PAYMENT_MOCK_PUBLIC=true`. | Build local en mode production : utilisateur → boutons désactivés, envoi forcé refusé (« Le paiement en ligne sera bientôt disponible »), page de paiement simulé d'une recharge en attente → 404 ; administrateur (après code MFA) → paiement de test disponible. Tests unitaires. |
+| E1 | Élevée | Double authentification des admins (§ 9 quindecies). | Migration à appliquer en production juste après la fusion. |
+| E2 | Élevée | **Limitation des tentatives côté serveur**, par IP du visiteur et par e-mail : connexion (20 / 15 min par IP, 8 / 15 min par e-mail), inscription (5 / h par IP), mot de passe oublié (5 / 15 min par IP, 3 / h par e-mail), réinitialisation (10 / 15 min), vérification du mot de passe actuel (5 / 15 min par compte). Fonction `public.check_rate_limit` (service_role uniquement) et table `private.rate_limits` (migration `20261130120000_rate_limits.sql`) ; clés réduites à une empreinte HMAC (aucune IP ni e-mail en clair). Nouveaux mots de passe : au moins une lettre et un chiffre. | Base de test : 4ᵉ appel refusé (max 3) ; `anon` / `authenticated` sans droit d'exécution. Navigateur : 9ᵉ tentative de connexion → « Trop de tentatives… réessayez dans 15 minutes ». Essai annulé en production concluant. |
+| M3 | Moyenne | **CSP à nonce** posée par `proxy.ts` (`lib/security/csp.ts`) : nonce aléatoire de 128 bits par requête, `'strict-dynamic'`, plus de `'unsafe-inline'` pour les scripts, `script-src-attr 'none'`. Zod configuré sans `new Function` dans le navigateur (`ZOD_JITLESS_SCRIPT`). | Pages publiques, espace utilisateur et 6 pages admin parcourues : **0 violation CSP**, hydratation et validations des formulaires fonctionnelles. |
+| F2 | Faible | `create_topup` (ancienne interface inutilisée) n'est plus exécutable par les utilisateurs. | Droit vérifié sur la base de test. |
+| F3 | Faible | Textes d'API-Football (noms, motifs d'absence, stade, conseil) **nettoyés et bornés** avant l'envoi à l'IA (`externalText`) : caractères de contrôle, invisibles et de balisage retirés. Données seulement, le prompt ne change pas. | Tests unitaires. |
+| IA | — | Plafond quotidien **par compte** des analyses à la demande (30 demandes / 24 h), en plus des 5 demandes / 10 min et du plafond global. | Tests de configuration ; contrôle serveur avant toute réservation. |
+
+**Risques acceptés (justifiés)**
+- **F1** : l'acceptation des CGU est déclarée par le formulaire ; une inscription faite directement avec l'API peut fournir la même déclaration. Imposer cette valeur dans la base ne prouverait rien de plus. La limitation par IP et la confirmation d'e-mail réduisent l'abus.
+- **Styles** : `style-src` garde `'unsafe-inline'` (attributs `style` de React, polices). Un style injecté ne peut pas exécuter de code.
+- **Panne de la base** : si `check_rate_limit` échoue, la tentative est autorisée (et journalisée), pour ne pas bloquer tous les comptes. Supabase Auth applique toujours ses propres limites.
+- **Moyens fedapay / kkiapay** : ils restent activés dans les réglages (choix du porteur dans l'administration). Comme ils ne sont pas encore implémentés, une recharge à leur nom reste « en attente » sans crédit.
 
 ## 10. Points ouverts et risques acceptés
 
 1. ⚠️ **`picomatch`** (outils de développement uniquement) : voir § 8.
-2. ⚠️ **Création de comptes en masse** : l'inscription est ouverte avec la clé publique, comme dans toute application Supabase. Les crédits de bienvenue valent 0 par défaut. S'ils sont activés, prévoir un CAPTCHA (Supabase Auth le propose) et la confirmation d'e-mail obligatoire.
+2. ⚠️ **Création de comptes en masse** : l'inscription est ouverte avec la clé publique, comme dans toute application Supabase. Depuis le 30/11/2026, le site limite les inscriptions à 5 par heure et par IP. Les crédits de bienvenue valent 0 par défaut. S'ils sont activés, prévoir un CAPTCHA (Supabase Auth le propose) et la confirmation d'e-mail obligatoire.
 3. ⚠️ **Ces tests n'ont pas tourné en CI** : les tests d'intégration et de bout en bout s'exécutent en CI dès que les secrets `SUPABASE_DEV_*` sont ajoutés au dépôt. Les vérifications de ce document ont été faites ici par requêtes réelles.
 4. ⚠️ **Réglages Supabase Auth à vérifier avant la production** : protection contre les mots de passe divulgués, confirmation d'e-mail, limites de débit.

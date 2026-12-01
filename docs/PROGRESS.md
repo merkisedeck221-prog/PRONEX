@@ -1301,3 +1301,12 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - Tests : parcours MFA complet (activation, mauvais code refusé, bon code, nouvelle session, utilisateur normal en 404) ; changement de mot de passe (mauvais actuel refusé) ; 399 tests, lint, typecheck, build.
 - Dette : les tests e2e d'administration (`tests/e2e/admin.spec.ts`) devront saisir un code TOTP.
 
+
+## Correction des vulnérabilités de l'audit (30/11/2026)
+
+- Voir `docs/SECURITE.md` § 9 sexdecies. C1 (paiement simulé réservé aux admins en production), E2 (limitation des tentatives par IP et e-mail, mots de passe avec lettres et chiffres), M3 (CSP à nonce), F2, F3, plafond quotidien des analyses IA par compte.
+- Nouveaux fichiers : `lib/security/rate-limit.ts`, `lib/security/rate-limit-rules.ts` (+ test), `lib/security/csp.ts` (+ test), migration `20261130120000_rate_limits.sql`.
+- Nouvelle variable facultative : `PAYMENT_MOCK_PUBLIC` (défaut `false`).
+- Migrations `20261130090000_security_hardening.sql` et `20261130120000_rate_limits.sql` : appliquées et vérifiées sur la base de test, essais annulés concluants en production ; **à appliquer en production juste après la fusion**.
+- Tests : 412 tests unitaires, lint, typecheck, build ; vérifications réelles dans le navigateur (build local en mode production).
+- Effet visible : en production, les utilisateurs voient « Paiement bientôt disponible » sur `/recharger` tant que le paiement réel n'est pas branché.
