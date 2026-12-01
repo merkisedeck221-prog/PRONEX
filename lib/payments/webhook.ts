@@ -2,7 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getProviderForWebhook } from "./index";
-import { WebhookVerificationError } from "./types";
+import { WebhookIgnoredError, WebhookVerificationError } from "./types";
 import { applyPaymentResultSchema, webhookReply } from "./webhook-response";
 
 /**
@@ -23,6 +23,9 @@ export async function processPaymentWebhook(providerName: string, request: Reque
   try {
     notification = await provider.handleWebhook(request);
   } catch (error) {
+    if (error instanceof WebhookIgnoredError) {
+      return Response.json({ ok: true, ignored: true }, { status: 200 });
+    }
     if (error instanceof WebhookVerificationError) {
       return Response.json({ ok: false, error: "Notification non authentique." }, { status: 401 });
     }

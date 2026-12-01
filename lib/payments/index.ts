@@ -2,6 +2,7 @@ import "server-only";
 
 import { getServerEnvKeys } from "@/lib/env";
 import { mockProvider } from "./mock";
+import { saspayProvider } from "./saspay";
 import {
   assertProviderAllowed,
   canUseMockPayment,
@@ -18,6 +19,7 @@ import { PAYMENT_PROVIDER_NAMES, PaymentConfigError, type PaymentProvider, type 
 
 const PROVIDERS: Partial<Record<PaymentProviderName, PaymentProvider>> = {
   mock: mockProvider,
+  saspay: saspayProvider,
   // fedapay: fedapayProvider,  (à venir)
   // kkiapay: kkiapayProvider,  (à venir)
 };
@@ -68,5 +70,5 @@ export function isMockPaymentAllowedFor(role: string | null | undefined): boolea
   });
 }
 
-export { PaymentConfigError, WebhookVerificationError } from "./types";
+export { PaymentConfigError, WebhookIgnoredError, WebhookVerificationError } from "./types";
 export type { PaymentProvider, PaymentProviderName } from "./types";

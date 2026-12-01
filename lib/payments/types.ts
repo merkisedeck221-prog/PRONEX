@@ -4,7 +4,7 @@
  * (voir README.md), sans toucher aux pages ni aux fonctions SQL.
  */
 
-export const PAYMENT_PROVIDER_NAMES = ["mock", "fedapay", "kkiapay"] as const;
+export const PAYMENT_PROVIDER_NAMES = ["mock", "fedapay", "kkiapay", "saspay"] as const;
 export type PaymentProviderName = (typeof PAYMENT_PROVIDER_NAMES)[number];
 
 /** Statut final d'un paiement, tel que transmis à apply_topup(). */
@@ -72,6 +72,17 @@ export class WebhookVerificationError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "WebhookVerificationError";
+  }
+}
+
+/**
+ * Notification authentique mais sans effet (événement intermédiaire, test,
+ * échec d'une tentative que le client peut refaire) : répondre 200, ne rien créditer.
+ */
+export class WebhookIgnoredError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "WebhookIgnoredError";
   }
 }
 

@@ -57,8 +57,17 @@ const serverSchema = z.object({
       )
       .pipe(z.array(z.email({ error: "liste d'e-mails séparés par des virgules" }))),
   ),
-  // mock = paiement simulé (MVP) ; fedapay / kkiapay : prévus, non implémentés (lib/payments/README.md).
-  PAYMENT_PROVIDER: z.preprocess(blankToUndefined, z.enum(["mock", "fedapay", "kkiapay"]).default("mock")),
+  // mock = paiement simulé (MVP) ; saspay = SasPay (mobile money / carte) ; fedapay / kkiapay : non implémentés.
+  PAYMENT_PROVIDER: z.preprocess(blankToUndefined, z.enum(["mock", "fedapay", "kkiapay", "saspay"]).default("mock")),
+  // SasPay : clé secrète (sk_test_… / sk_live_…), secret de signature du webhook (affiché une fois
+  // dans le tableau de bord), URL de l'API. La SANDBOX est la valeur par défaut : le passage en
+  // argent réel exige SASPAY_API_URL=https://api.saspay.me/api/v1 (le préfixe de clé ne protège pas).
+  SASPAY_API_KEY: z.preprocess(blankToUndefined, z.string().regex(/^sk_(test|live)_[A-Za-z0-9_-]{8,}$/, { error: "clé sk_test_… ou sk_live_… attendue" }).optional()),
+  SASPAY_WEBHOOK_SECRET: z.preprocess(blankToUndefined, z.string().min(16, { error: "16 caractères minimum" }).optional()),
+  SASPAY_API_URL: z.preprocess(
+    blankToUndefined,
+    z.enum(["https://sandbox-api.saspay.me/api/v1", "https://api.saspay.me/api/v1"]).default("https://sandbox-api.saspay.me/api/v1"),
+  ),
   // Facultatif : secret HMAC du paiement simulé ; à défaut, dérivé de CRON_SECRET.
   PAYMENT_MOCK_SECRET: z.preprocess(
     blankToUndefined,
