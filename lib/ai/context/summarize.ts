@@ -160,6 +160,25 @@ export function isNeutralVenue(competition: SummaryInput["competition"]): boolea
   );
 }
 
+/**
+ * Texte venu d'API-Football (noms, motifs d'absence, stade, conseil…) : données
+ * NON fiables insérées dans le dossier envoyé à l'IA (audit F3, injection de
+ * consignes). Caractères de contrôle, invisibles et de balisage retirés, espaces
+ * fusionnés, longueur bornée. Les lettres accentuées et apostrophes restent.
+ */
+export function externalText(value: string, max: number): string;
+export function externalText(value: string | null | undefined, max: number): string | null;
+export function externalText(value: string | null | undefined, max: number): string | null {
+  if (value === null || value === undefined) return null;
+  const cleaned = value
+    .normalize("NFKC")
+    .replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ")
+    .replace(/[<>{}\[\]`\\|#*_~$]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned.length > max ? `${cleaned.slice(0, max - 1).trimEnd()}…` : cleaned;
+}
+
 /** « WDLWW » limité aux 5 derniers résultats (ordre : ancien → récent). */
 export function lastFive(form: string | null | undefined): string | null {
   const cleaned = (form ?? "").toUpperCase().replace(/[^WDL]/g, "");
@@ -169,8 +188,8 @@ export function lastFive(form: string | null | undefined): string | null {
 function absenceLabel(item: InjuryItem): string {
   const type = (item.player.type ?? "").toLowerCase();
   const status = type.includes("questionable") ? "incertain" : "absent";
-  const reason = item.player.reason ? ` : ${item.player.reason}` : "";
-  return `${item.player.name} (${status}${reason})`;
+  const reason = item.player.reason ? externalText(item.player.reason, 60) : "";
+  return `${externalText(item.player.name, 60)} (${status}${reason ? ` : ${reason}` : ""})`;
 }
 
 function record(
@@ -202,7 +221,7 @@ function teamSummary(
     toNumber(stats?.goals?.against?.average?.total) ?? (standing && standing.played > 0 ? round2(standing.goals_against / standing.played) : null);
 
   const summary: TeamSummary = {
-    name: team.name,
+    name: externalText(team.name, 60),
     rank: standing?.rank ?? null,
     points: standing?.points ?? null,
     played: standing?.played ?? null,
@@ -239,7 +258,7 @@ function headToHead(input: SummaryInput): MatchSummary["head_to_head"] {
   const rows = new Map<string, MatchSummary["head_to_head"][number]>();
   for (const m of input.h2hFromDb) {
     const date = m.date.slice(0, 10);
-    rows.set(`${date}|${m.home}|${m.away}`, { date, home: m.home, away: m.away, score: `${m.goals_home}-${m.goals_away}` });
+    rows.set(`${date}|${m.home}|${m.away}`, { date, home: externalText(m.home, 60), away: externalText(m.away, 60), score: `${m.goals_home}-${m.goals_away}` });
   }
   for (const m of input.predictions?.h2h ?? []) {
     if (m.goals.home === null || m.goals.home === undefined || m.goals.away === null || m.goals.away === undefined) continue;
@@ -247,7 +266,7 @@ function headToHead(input: SummaryInput): MatchSummary["head_to_head"] {
     if (status && !["FT", "AET", "PEN"].includes(status)) continue;
     const date = m.fixture.date.slice(0, 10);
     const key = `${date}|${m.teams.home.name}|${m.teams.away.name}`;
-    if (!rows.has(key)) rows.set(key, { date, home: m.teams.home.name, away: m.teams.away.name, score: `${m.goals.home}-${m.goals.away}` });
+    if (!rows.has(key)) rows.set(key, { date, home: externalText(m.teams.home.name, 60), away: externalText(m.teams.away.name, 60), score: `${m.goals.home}-${m.goals.away}` });
   }
   return [...rows.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
 }
@@ -261,10 +280,10 @@ export function summarizeMatchContext(input: SummaryInput): MatchSummary {
 
   return {
     match: {
-      competition: input.competition.name,
-      round: input.fixture.round,
+      competition: externalText(input.competition.name, 80),
+      round: externalText(input.fixture.round, 60),
       kickoff_utc: new Date(input.fixture.kickoff_at).toISOString().replace(".000Z", "Z"),
-      venue: input.fixture.venue,
+      venue: externalText(input.fixture.venue, 80),
       is_neutral_venue: isNeutralVenue(input.competition),
       competition_type: competitionType(input.competition),
     },
@@ -273,13 +292,13 @@ export function summarizeMatchContext(input: SummaryInput): MatchSummary {
     head_to_head: h2h,
     provider_prediction: prediction
       ? {
-          advice: prediction.advice ?? null,
+          advice: externalText(prediction.advice, 120),
           percent: {
-            home: prediction.percent?.home ?? null,
-            draw: prediction.percent?.draw ?? null,
-            away: prediction.percent?.away ?? null,
+            home: externalText(prediction.percent?.home, 8),
+            draw: externalText(prediction.percent?.draw, 8),
+            away: externalText(prediction.percent?.away, 8),
           },
-          under_over: prediction.under_over ?? null,
+          under_over: externalText(prediction.under_over, 12),
         }
       : null,
     data_quality: dataQuality(input, home, away, h2h.length, friendly, Boolean(prediction)),

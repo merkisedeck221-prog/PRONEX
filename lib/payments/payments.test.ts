@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deriveMockSecret, signMockPayload, verifyMockSignature } from "./mock-signature";
-import { isProductionDeployment, isProviderAllowed } from "./registry";
+import { canUseMockPayment, isProductionDeployment, isProviderAllowed } from "./registry";
 import { startTopupSchema, topupErrorMessage } from "./schemas";
 
 const SECRET = "s".repeat(40);
@@ -63,6 +63,24 @@ describe("choix du fournisseur (RG-F6-3)", () => {
     expect(isProductionDeployment({ VERCEL_ENV: "production" })).toBe(true);
     expect(isProductionDeployment({ VERCEL_ENV: "preview" })).toBe(false);
     expect(isProductionDeployment({})).toBe(false);
+  });
+});
+
+describe("paiement simulé réservé aux administrateurs en production (audit C1)", () => {
+  const base = { allowed: true, production: true, mockPublic: false };
+  it("production : utilisateur refusé, administrateur autorisé", () => {
+    expect(canUseMockPayment({ ...base, role: "user" })).toBe(false);
+    expect(canUseMockPayment({ ...base, role: null })).toBe(false);
+    expect(canUseMockPayment({ ...base, role: "admin" })).toBe(true);
+  });
+  it("hors production : tout le monde (essais)", () => {
+    expect(canUseMockPayment({ ...base, production: false, role: "user" })).toBe(true);
+  });
+  it("ouverture explicite PAYMENT_MOCK_PUBLIC=true", () => {
+    expect(canUseMockPayment({ ...base, mockPublic: true, role: "user" })).toBe(true);
+  });
+  it("mock refusé par la règle du fournisseur : refusé même à un administrateur", () => {
+    expect(canUseMockPayment({ ...base, allowed: false, role: "admin" })).toBe(false);
   });
 });
 

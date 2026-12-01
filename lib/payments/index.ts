@@ -2,7 +2,13 @@ import "server-only";
 
 import { getServerEnvKeys } from "@/lib/env";
 import { mockProvider } from "./mock";
-import { assertProviderAllowed, isProductionDeployment, isProviderAllowed, type PaymentEnvironment } from "./registry";
+import {
+  assertProviderAllowed,
+  canUseMockPayment,
+  isProductionDeployment,
+  isProviderAllowed,
+  type PaymentEnvironment,
+} from "./registry";
 import { PAYMENT_PROVIDER_NAMES, PaymentConfigError, type PaymentProvider, type PaymentProviderName } from "./types";
 
 /**
@@ -45,6 +51,21 @@ export function getProviderForWebhook(name: string): PaymentProvider | null {
 /** Le paiement simulé est-il utilisable ici ? (pages du mock) */
 export function isMockPaymentAllowed(): boolean {
   return isProviderAllowed("mock", paymentEnvironment());
+}
+
+/**
+ * Ce compte peut-il payer avec le paiement simulé ? En production : administrateurs
+ * seulement (sauf PAYMENT_MOCK_PUBLIC=true). Contrôle SERVEUR, à appeler avant
+ * toute création ou simulation de recharge « mock ».
+ */
+export function isMockPaymentAllowedFor(role: string | null | undefined): boolean {
+  const { PAYMENT_MOCK_PUBLIC } = getServerEnvKeys(["PAYMENT_MOCK_PUBLIC"]);
+  return canUseMockPayment({
+    allowed: isMockPaymentAllowed(),
+    production: isProductionDeployment(),
+    mockPublic: PAYMENT_MOCK_PUBLIC === "true",
+    role,
+  });
 }
 
 export { PaymentConfigError, WebhookVerificationError } from "./types";

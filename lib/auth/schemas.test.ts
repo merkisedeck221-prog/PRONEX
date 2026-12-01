@@ -77,8 +77,14 @@ describe("signInSchema et forgotPasswordSchema", () => {
 
 describe("newPasswordSchema", () => {
   it("exige 8 caractères et une confirmation identique", () => {
-    expect(newPasswordSchema.safeParse({ password: "12345678", confirmPassword: "12345678" }).success).toBe(true);
-    expect(newPasswordSchema.safeParse({ password: "12345678", confirmPassword: "12345679" }).success).toBe(false);
+    expect(newPasswordSchema.safeParse({ password: "motdepas1", confirmPassword: "motdepas1" }).success).toBe(true);
+    expect(newPasswordSchema.safeParse({ password: "motdepas1", confirmPassword: "motdepas2" }).success).toBe(false);
+  });
+
+  it("nouveau mot de passe : au moins une lettre et un chiffre (audit E2)", () => {
+    expect(newPasswordSchema.safeParse({ password: "12345678", confirmPassword: "12345678" }).success).toBe(false);
+    expect(newPasswordSchema.safeParse({ password: "motdepasse", confirmPassword: "motdepasse" }).success).toBe(false);
+    expect(newPasswordSchema.safeParse({ password: "écrin2026", confirmPassword: "écrin2026" }).success).toBe(true);
   });
 });
 

@@ -1294,3 +1294,19 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - Bouton soleil/lune dans les en-têtes public, application et admin ; choix mémorisé sur l'appareil, sinon réglage de l'appareil ; appliqué avant l'affichage. Le design clair reste le thème clair ; la landing n'est pas concernée.
 - Contrôles : 14 pages en sombre (connexion, inscription, performances, espace utilisateur, administration) sans violation axe WCAG A/AA ; bascule et mémorisation vérifiées ; thème de l'appareil respecté ; 399 tests, lint, typecheck, build.
 
+## Audit et durcissement de la sécurité (30/11/2026)
+
+- Voir `docs/SECURITE.md` § 9 quindecies. Double authentification obligatoire des admins (page `/securite-admin`, `components/auth/admin-mfa.tsx`, `getAdminMfaState` / `requireAdmin` dans `lib/auth/session.ts`), `is_admin()` exige `aal2`, droits par colonne sur `profiles`, promotion admin seulement via lien e-mail, mot de passe actuel exigé pour le changer, CSP de production resserrée.
+- Migration `20261130090000_security_hardening.sql` : appliquée et vérifiée sur la base de test ; essai annulé concluant en production ; **à appliquer en production juste après la fusion** (sinon l'ancien code ne gère pas la double authentification).
+- Tests : parcours MFA complet (activation, mauvais code refusé, bon code, nouvelle session, utilisateur normal en 404) ; changement de mot de passe (mauvais actuel refusé) ; 399 tests, lint, typecheck, build.
+- Dette : les tests e2e d'administration (`tests/e2e/admin.spec.ts`) devront saisir un code TOTP.
+
+
+## Correction des vulnérabilités de l'audit (30/11/2026)
+
+- Voir `docs/SECURITE.md` § 9 sexdecies. C1 (paiement simulé réservé aux admins en production), E2 (limitation des tentatives par IP et e-mail, mots de passe avec lettres et chiffres), M3 (CSP à nonce), F2, F3, plafond quotidien des analyses IA par compte.
+- Nouveaux fichiers : `lib/security/rate-limit.ts`, `lib/security/rate-limit-rules.ts` (+ test), `lib/security/csp.ts` (+ test), migration `20261130120000_rate_limits.sql`.
+- Nouvelle variable facultative : `PAYMENT_MOCK_PUBLIC` (défaut `false`).
+- Migrations `20261130090000_security_hardening.sql` et `20261130120000_rate_limits.sql` : appliquées et vérifiées sur la base de test, essais annulés concluants en production ; **à appliquer en production juste après la fusion**.
+- Tests : 412 tests unitaires, lint, typecheck, build ; vérifications réelles dans le navigateur (build local en mode production).
+- Effet visible : en production, les utilisateurs voient « Paiement bientôt disponible » sur `/recharger` tant que le paiement réel n'est pas branché.

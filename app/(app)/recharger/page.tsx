@@ -3,7 +3,7 @@ import { TestPaymentBanner } from "@/components/payments/test-payment-banner";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { requireUser } from "@/lib/auth/session";
 import { getWalletBalance } from "@/lib/credits/queries";
-import { getPaymentProvider } from "@/lib/payments";
+import { getPaymentProvider, isMockPaymentAllowedFor } from "@/lib/payments";
 import { isMaintenanceMode, listActivePacks } from "@/lib/payments/queries";
 import { cn } from "@/lib/utils";
 import { formatDateTime, resolveTimezone } from "@/lib/utils/dates";
@@ -28,7 +28,10 @@ export default async function RechargerPage({ searchParams }: PageProps<"/rechar
   const user = await requireUser();
   const next = safeNextPath((await searchParams).next, "/portefeuille");
   const [packs, balance, maintenance] = await Promise.all([listActivePacks(), getWalletBalance(user.id), isMaintenanceMode()]);
-  const provider = currentProvider();
+  const configured = currentProvider();
+  // C1 : en production, le paiement simulé n'est proposé qu'aux administrateurs.
+  const provider = configured && (configured.name !== "mock" || isMockPaymentAllowedFor(user.profile.role)) ? configured : null;
+  const comingSoon = configured !== null && provider === null;
   const timezone = resolveTimezone(user.profile.timezone);
 
   return (
@@ -55,7 +58,12 @@ export default async function RechargerPage({ searchParams }: PageProps<"/rechar
             Les achats sont momentanément suspendus pour maintenance. Réessayez plus tard.
           </p>
         ) : null}
-        {!provider ? (
+        {comingSoon ? (
+          <p className="rounded-lg border border-border bg-card p-4 text-sm" role="status">
+            <strong className="font-semibold">Paiement bientôt disponible.</strong> L&apos;achat de crédits par Mobile Money
+            ouvrira très prochainement. Les packs ci-dessous vous donnent un aperçu des tarifs.
+          </p>
+        ) : !provider ? (
           <p className="rounded-lg border border-pronex-pink/40 bg-pronex-pink/10 p-3 text-sm" role="alert">
             Le paiement est momentanément indisponible.
           </p>

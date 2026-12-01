@@ -5,12 +5,14 @@ import { requireUser } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { getPaymentProvider, isMockPaymentAllowed, PaymentConfigError } from "./index";
+import { getPaymentProvider, isMockPaymentAllowedFor, PaymentConfigError } from "./index";
 import { buildSignedMockWebhook } from "./mock";
 import { createTopupResultSchema, mockOutcomeSchema, startTopupSchema, topupErrorMessage, topupIdSchema } from "./schemas";
 import { processPaymentWebhook } from "./webhook";
 
 export type StartTopupState = { error?: string } | null;
+
+const PAYMENT_SOON_MESSAGE = "Le paiement en ligne sera bientôt disponible. Aucun montant n'a été débité.";
 
 function resultUrl(topupId: string, next: string): string {
   return `/recharger/resultat?topup=${topupId}&next=${encodeURIComponent(next)}`;
@@ -36,6 +38,10 @@ export async function startTopupAction(_prev: StartTopupState, formData: FormDat
   } catch (error) {
     if (error instanceof PaymentConfigError) return { error: "Le paiement est momentanément indisponible." };
     throw error;
+  }
+  // C1 : en production, le paiement simulé (crédits sans argent réel) est réservé aux administrateurs.
+  if (provider.name === "mock" && !isMockPaymentAllowedFor(user.profile.role)) {
+    return { error: PAYMENT_SOON_MESSAGE };
   }
 
   const supabase = await createClient();
@@ -84,7 +90,7 @@ export async function simulateMockPaymentAction(topupId: string, outcome: string
   const id = topupIdSchema.safeParse(topupId);
   const status = mockOutcomeSchema.safeParse(outcome);
   const back = safeNextPath(returnUrl, "/portefeuille");
-  if (!id.success || !status.success || !isMockPaymentAllowed()) redirect("/recharger");
+  if (!id.success || !status.success || !isMockPaymentAllowedFor(user.profile.role)) redirect("/recharger");
 
   // La recharge doit appartenir à l'utilisateur (RLS) et utiliser le mock.
   const supabase = await createClient();

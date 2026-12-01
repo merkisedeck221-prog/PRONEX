@@ -1381,6 +1381,15 @@ export type Database = {
         }
         Returns: Json
       }
+      check_rate_limit: {
+        Args: {
+          p_bucket: string
+          p_key_hash: string
+          p_max: number
+          p_window_seconds: number
+        }
+        Returns: Json
+      }
       complete_generation: { Args: { p_request_id: string }; Returns: Json }
       create_topup: {
         Args: { p_pack_id: number; p_provider: string }

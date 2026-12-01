@@ -40,9 +40,10 @@
 4. **Le prix est toujours calculé côté serveur** (fonction SQL) au moment du déblocage, jamais reçu du navigateur.
 5. Les fonctions SQL appelables par un utilisateur s'appuient sur `auth.uid()` et **n'acceptent jamais d'identifiant d'utilisateur** en paramètre.
 6. `/api/cron/*` refuse toute requête sans `Authorization: Bearer <CRON_SECRET>` ; le webhook de paiement vérifie la signature.
-7. Pages et actions admin : vérification du rôle `admin` **côté serveur**. Aucun utilisateur ne peut se donner le rôle `admin`.
+7. Pages et actions admin : vérification du rôle `admin` **côté serveur**. Aucun utilisateur ne peut se donner le rôle `admin`. **Double authentification obligatoire des admins** (30/11/2026) : `is_admin()` exige une session `aal2` ; `requireAdmin()` redirige vers `/securite-admin` (activation / code).
 8. Jamais de mise en cache serveur d'un contenu débloqué qui pourrait être servi à un autre utilisateur.
 9. Aucun secret commité : `.env*` est ignoré par Git (sauf `.env.example`, sans valeurs).
+10. **Audit du 30/11/2026** : paiement simulé réservé aux admins en production (`isMockPaymentAllowedFor`, sauf `PAYMENT_MOCK_PUBLIC=true`) ; toute action d'authentification ou coûteuse appelle `enforceRateLimit()` (`lib/security/rate-limit.ts`, seuils dans `rate-limit-rules.ts`) avant Supabase ; CSP à nonce posée par `proxy.ts` (`lib/security/csp.ts`) : tout `<script>` en ligne doit porter le `nonce` lu dans l'en-tête `x-nonce` ; texte externe envoyé à l'IA via `externalText()`.
 
 ## Authentification (phase 3)
 

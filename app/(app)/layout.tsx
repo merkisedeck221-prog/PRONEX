@@ -42,11 +42,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   }
 
   const supabase = await createClient();
-  const [{ data: wallet }, { data: isAdmin }, unreadCount] = await Promise.all([
+  const [{ data: wallet }, unreadCount] = await Promise.all([
     supabase.from("wallets").select("balance").eq("user_id", user.id).maybeSingle(),
-    supabase.rpc("is_admin"),
     countUnreadNotifications(user.id),
   ]);
+  // Affichage du lien « Administration » seulement : l'accès réel est contrôlé
+  // par requireAdmin() (double authentification) et par is_admin() en base.
+  const isAdmin = user.profile.role === "admin" && !user.profile.is_banned;
 
   return (
     <div className="pxa flex min-h-full flex-1 flex-col">
@@ -54,7 +56,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <AppHeader
         displayName={user.profile.display_name}
         balance={wallet?.balance ?? null}
-        isAdmin={isAdmin === true}
+        isAdmin={isAdmin}
         unreadCount={unreadCount}
       />
       <div id="contenu" tabIndex={-1} className="flex flex-1 flex-col outline-none">

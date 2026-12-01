@@ -40,7 +40,7 @@ export function SignUpForm() {
         <TextField name="email" label="Adresse e-mail" type="email" autoComplete="email" inputMode="email"
           required defaultValue={v.email} errors={errors.email} />
         <TextField name="password" label="Mot de passe" type="password" autoComplete="new-password"
-          required description="8 caractères minimum." errors={errors.password} />
+          required description="8 caractères minimum, dont une lettre et un chiffre." errors={errors.password} />
         <TextField name="confirmPassword" label="Confirmation du mot de passe" type="password"
           autoComplete="new-password" required errors={errors.confirmPassword} />
         <TextField name="displayName" label="Nom d'affichage" autoComplete="nickname" required

@@ -1,12 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { promoteIfAdminEmail } from "@/lib/auth/admin-promotion";
 import { authErrorMessage, GENERIC_ERROR } from "@/lib/auth/errors";
 import { getRequestOrigin } from "@/lib/auth/origin";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { getClientEnv } from "@/lib/env";
 import { safeNextPath } from "@/lib/auth/redirect";
 import {
   forgotPasswordSchema,
+  changePasswordSchema,
   newPasswordSchema,
   profileSchema,
   signInSchema,
@@ -14,6 +16,7 @@ import {
 } from "@/lib/auth/schemas";
 import { BannedAccountError, requireUser } from "@/lib/auth/session";
 import { formDataToObject, safeValues, validateForm, type FormState } from "@/lib/forms";
+import { enforceRateLimit, getClientIp } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -34,6 +37,9 @@ export async function signUpAction(_prev: FormState, formData: FormData): Promis
   const parsed = validateForm(signUpSchema, values);
   if (!parsed.ok) return parsed.state;
   const input = parsed.data;
+
+  const limit = await enforceRateLimit([["signup_ip", await getClientIp()]]);
+  if (!limit.allowed) return errorState(limit.message, values);
 
   const supabase = await createClient();
   const origin = await getRequestOrigin();
@@ -71,6 +77,13 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
   const parsed = validateForm(signInSchema, values);
   if (!parsed.ok) return parsed.state;
 
+  // Avant tout appel à Supabase Auth : par IP et par adresse visée (devinette de mot de passe).
+  const limit = await enforceRateLimit([
+    ["signin_ip", await getClientIp()],
+    ["signin_email", parsed.data.email],
+  ]);
+  if (!limit.allowed) return errorState(limit.message, values);
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error || !data.user) {
@@ -78,7 +91,8 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
     return errorState(authErrorMessage(error), values);
   }
 
-  await promoteIfAdminEmail(data.user.id, data.user.email);
+  // Pas de promotion admin ici : elle n'a lieu qu'au retour d'un lien reçu par
+  // e-mail (app/auth/callback), qui prouve que la personne possède l'adresse.
 
   redirect(safeNextPath(values.next));
 }
@@ -90,6 +104,12 @@ export async function forgotPasswordAction(_prev: FormState, formData: FormData)
   const values = formDataToObject(formData);
   const parsed = validateForm(forgotPasswordSchema, values);
   if (!parsed.ok) return parsed.state;
+
+  const limit = await enforceRateLimit([
+    ["forgot_ip", await getClientIp()],
+    ["forgot_email", parsed.data.email],
+  ]);
+  if (!limit.allowed) return errorState(limit.message, values);
 
   const supabase = await createClient();
   const origin = await getRequestOrigin();
@@ -112,6 +132,9 @@ export async function forgotPasswordAction(_prev: FormState, formData: FormData)
 export async function resetPasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = validateForm(newPasswordSchema, formDataToObject(formData));
   if (!parsed.ok) return parsed.state;
+
+  const limit = await enforceRateLimit([["reset_ip", await getClientIp()]]);
+  if (!limit.allowed) return errorState(limit.message);
 
   const supabase = await createClient();
   const {
@@ -161,15 +184,34 @@ export async function updateProfileAction(_prev: FormState, formData: FormData):
 }
 
 export async function changePasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const parsed = validateForm(newPasswordSchema, formDataToObject(formData));
+  const parsed = validateForm(changePasswordSchema, formDataToObject(formData));
   if (!parsed.ok) return parsed.state;
 
+  let email: string;
+  let userId: string;
   try {
-    await requireUser();
+    const user = await requireUser();
+    email = user.email;
+    userId = user.id;
   } catch (error) {
     if (error instanceof BannedAccountError) return errorState(error.message);
     throw error;
   }
+
+  const limit = await enforceRateLimit([["password_check_user", userId]]);
+  if (!limit.allowed) return errorState(limit.message);
+
+  // Vérification du mot de passe actuel avec un client qui ne garde aucune
+  // session (la session en cours n'est ni remplacée ni dégradée).
+  const env = getClientEnv();
+  const verifier = createSupabaseClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { error: checkError } = await verifier.auth.signInWithPassword({ email, password: parsed.data.currentPassword });
+  if (checkError) {
+    return { status: "error", message: "Mot de passe actuel incorrect.", fieldErrors: { currentPassword: ["Mot de passe actuel incorrect."] } };
+  }
+  await verifier.auth.signOut({ scope: "local" }).catch(() => undefined);
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });

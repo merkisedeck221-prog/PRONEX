@@ -277,9 +277,49 @@ Corrections :
 - `get_public_counters()` est appelable sans compte, mais ne renvoie que trois totaux agrégés : aucune donnée personnelle, aucun contenu de pronostic. Sous son seuil d'affichage, une valeur est renvoyée à `null`, donc le chiffre réel reste privé tant qu'il est faible. Toute erreur renvoie `null`.
 - Aucun chiffre d'activité n'est fabriqué : il n'y a pas de compteur artificiel. Tant que l'activité réelle n'atteint pas les seuils, la landing affiche les OBJECTIFS du porteur (25 000 / 12 500 / 50 000). Ils sont présentés comme tels : titre « Nos objectifs », chaque libellé commence par « Objectif : » (test `components/landing/counters.test.ts`). Ils ne sont jamais présentés comme des résultats atteints.
 
+## 9 quindecies. Audit de sécurité complet (30/11/2026)
+
+Demande du porteur : revoir et durcir la sécurité côté utilisateur, administrateur et interface.
+
+**Constaté conforme (aucun changement nécessaire)**
+- RLS active sur les 26 tables ; aucune politique de lecture utilisateur sur `predictions`, `prediction_analyses`, `match_contexts` ; portefeuille, transactions, déblocages, recharges et notifications limités à leur propriétaire.
+- Aucune écriture directe possible sur `wallets`, `credit_transactions`, `unlocks`, `topups` (pas de droit INSERT/UPDATE/DELETE pour `anon` / `authenticated`).
+- 18 fonctions `admin_*` : non exécutables par `anon`, contrôle `is_admin()` interne ; fonctions sensibles (`apply_topup`, `refund_fixture`, `settle_fixture`, `save_ai_generation`…) réservées au serveur.
+- Toutes les Server Actions et routes vérifient la session (`requireUser` / `requireAdmin`) ; cron protégé par secret ; webhook de paiement signé ; route de suivi de génération limitée à l'utilisateur.
+
+**Corrigé / renforcé**
+1. **Double authentification obligatoire des administrateurs** (TOTP, Supabase Auth MFA) : `is_admin()` exige une session de niveau `aal2` (migration `20261130090000_security_hardening.sql`), donc toutes les politiques et fonctions admin aussi ; `requireAdmin()` envoie vers `/securite-admin` (activation par QR code, puis code à chaque nouvelle session). Un mot de passe volé ne donne plus accès à l'administration. Vérifié : sans code, l'admin ne voit que son profil ; avec code, accès complet.
+2. **Promotion automatique des admins (`ADMIN_EMAILS`)** : retirée de la connexion par mot de passe ; elle n'a lieu qu'au retour d'un lien e-mail (preuve de possession de l'adresse), la confirmation d'e-mail étant désactivée.
+3. **Profils** : droits de modification limités par colonne (nom, pays, téléphone, fuseau) ; rôle, suspension, CGU, identifiant et date de création non modifiables par l'API, même sans le déclencheur de protection.
+4. **Changement de mot de passe** : le mot de passe actuel est exigé (vérifié par un client sans session), et le nouveau doit être différent.
+5. **En-têtes HTTP** : barre d'outils Vercel retirée de la CSP en production ; ajout de `Cross-Origin-Resource-Policy: same-site` et `X-DNS-Prefetch-Control: off`.
+
+**À faire par le porteur (réglages hors code)**
+- Supabase → Authentification : activer la **confirmation de l'e-mail** (avec le SMTP), garder la **longueur minimale à 8** (cahier des charges) et exiger **lettres + chiffres** (même règle que le site depuis le 30/11) ; protection contre les mots de passe divulgués (offre Pro).
+- Activer la **double authentification** sur les comptes GitHub, Vercel, Supabase et OpenAI du porteur.
+- Supabase Pro : sauvegardes quotidiennes.
+
+## 9 sexdecies. Correction des vulnérabilités de l'audit (30/11/2026)
+
+| Réf. | Gravité | Correction | Vérification |
+|---|---|---|---|
+| C1 | Critique | Paiement simulé (crédits sans argent réel) **réservé aux administrateurs en production** : contrôle serveur dans `startTopupAction`, `simulateMockPaymentAction` et la page `/recharger/paiement-simule/[id]` (`isMockPaymentAllowedFor`, règle pure `canUseMockPayment`). Les utilisateurs voient « Paiement bientôt disponible ». Réouverture uniquement par décision explicite : `PAYMENT_MOCK_PUBLIC=true`. | Build local en mode production : utilisateur → boutons désactivés, envoi forcé refusé (« Le paiement en ligne sera bientôt disponible »), page de paiement simulé d'une recharge en attente → 404 ; administrateur (après code MFA) → paiement de test disponible. Tests unitaires. |
+| E1 | Élevée | Double authentification des admins (§ 9 quindecies). | Migration à appliquer en production juste après la fusion. |
+| E2 | Élevée | **Limitation des tentatives côté serveur**, par IP du visiteur et par e-mail : connexion (20 / 15 min par IP, 8 / 15 min par e-mail), inscription (5 / h par IP), mot de passe oublié (5 / 15 min par IP, 3 / h par e-mail), réinitialisation (10 / 15 min), vérification du mot de passe actuel (5 / 15 min par compte). Fonction `public.check_rate_limit` (service_role uniquement) et table `private.rate_limits` (migration `20261130120000_rate_limits.sql`) ; clés réduites à une empreinte HMAC (aucune IP ni e-mail en clair). Nouveaux mots de passe : au moins une lettre et un chiffre. | Base de test : 4ᵉ appel refusé (max 3) ; `anon` / `authenticated` sans droit d'exécution. Navigateur : 9ᵉ tentative de connexion → « Trop de tentatives… réessayez dans 15 minutes ». Essai annulé en production concluant. |
+| M3 | Moyenne | **CSP à nonce** posée par `proxy.ts` (`lib/security/csp.ts`) : nonce aléatoire de 128 bits par requête, `'strict-dynamic'`, plus de `'unsafe-inline'` pour les scripts, `script-src-attr 'none'`. Zod configuré sans `new Function` dans le navigateur (`ZOD_JITLESS_SCRIPT`). | Pages publiques, espace utilisateur et 6 pages admin parcourues : **0 violation CSP**, hydratation et validations des formulaires fonctionnelles. |
+| F2 | Faible | `create_topup` (ancienne interface inutilisée) n'est plus exécutable par les utilisateurs. | Droit vérifié sur la base de test. |
+| F3 | Faible | Textes d'API-Football (noms, motifs d'absence, stade, conseil) **nettoyés et bornés** avant l'envoi à l'IA (`externalText`) : caractères de contrôle, invisibles et de balisage retirés. Données seulement, le prompt ne change pas. | Tests unitaires. |
+| IA | — | Plafond quotidien **par compte** des analyses à la demande (30 demandes / 24 h), en plus des 5 demandes / 10 min et du plafond global. | Tests de configuration ; contrôle serveur avant toute réservation. |
+
+**Risques acceptés (justifiés)**
+- **F1** : l'acceptation des CGU est déclarée par le formulaire ; une inscription faite directement avec l'API peut fournir la même déclaration. Imposer cette valeur dans la base ne prouverait rien de plus. La limitation par IP et la confirmation d'e-mail réduisent l'abus.
+- **Styles** : `style-src` garde `'unsafe-inline'` (attributs `style` de React, polices). Un style injecté ne peut pas exécuter de code.
+- **Panne de la base** : si `check_rate_limit` échoue, la tentative est autorisée (et journalisée), pour ne pas bloquer tous les comptes. Supabase Auth applique toujours ses propres limites.
+- **Moyens fedapay / kkiapay** : ils restent activés dans les réglages (choix du porteur dans l'administration). Comme ils ne sont pas encore implémentés, une recharge à leur nom reste « en attente » sans crédit.
+
 ## 10. Points ouverts et risques acceptés
 
 1. ⚠️ **`picomatch`** (outils de développement uniquement) : voir § 8.
-2. ⚠️ **Création de comptes en masse** : l'inscription est ouverte avec la clé publique, comme dans toute application Supabase. Les crédits de bienvenue valent 0 par défaut. S'ils sont activés, prévoir un CAPTCHA (Supabase Auth le propose) et la confirmation d'e-mail obligatoire.
+2. ⚠️ **Création de comptes en masse** : l'inscription est ouverte avec la clé publique, comme dans toute application Supabase. Depuis le 30/11/2026, le site limite les inscriptions à 5 par heure et par IP. Les crédits de bienvenue valent 0 par défaut. S'ils sont activés, prévoir un CAPTCHA (Supabase Auth le propose) et la confirmation d'e-mail obligatoire.
 3. ⚠️ **Ces tests n'ont pas tourné en CI** : les tests d'intégration et de bout en bout s'exécutent en CI dès que les secrets `SUPABASE_DEV_*` sont ajoutés au dépôt. Les vérifications de ce document ont été faites ici par requêtes réelles.
 4. ⚠️ **Réglages Supabase Auth à vérifier avant la production** : protection contre les mots de passe divulgués, confirmation d'e-mail, limites de débit.

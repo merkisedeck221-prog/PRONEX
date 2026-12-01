@@ -5,7 +5,7 @@ import { useZodForm } from "@/components/forms/use-zod-form";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { changePasswordAction, forgotPasswordAction, resetPasswordAction } from "@/lib/auth/actions";
-import { forgotPasswordSchema, newPasswordSchema } from "@/lib/auth/schemas";
+import { changePasswordSchema, forgotPasswordSchema, newPasswordSchema } from "@/lib/auth/schemas";
 
 /** Demande d'un lien de réinitialisation. */
 export function ForgotPasswordForm() {
@@ -41,7 +41,7 @@ function NewPasswordFields({ errors }: { errors: Record<string, string[] | undef
   return (
     <FieldGroup>
       <TextField name="password" label="Nouveau mot de passe" type="password" autoComplete="new-password"
-        required description="8 caractères minimum." errors={errors.password} />
+        required description="8 caractères minimum, dont une lettre et un chiffre." errors={errors.password} />
       <TextField name="confirmPassword" label="Confirmation" type="password" autoComplete="new-password"
         required errors={errors.confirmPassword} />
     </FieldGroup>
@@ -68,12 +68,16 @@ export function ResetPasswordForm() {
 /** Changement de mot de passe depuis le profil. */
 export function ChangePasswordForm() {
   const { state, formAction, pending, errors, formMessage, onSubmit } = useZodForm(
-    newPasswordSchema,
+    changePasswordSchema,
     changePasswordAction,
   );
   return (
     <form action={formAction} onSubmit={onSubmit} noValidate className="space-y-4">
       <FormMessage status={state.status} message={formMessage} />
+      <FieldGroup>
+        <TextField name="currentPassword" label="Mot de passe actuel" type="password" autoComplete="current-password"
+          required errors={errors.currentPassword} />
+      </FieldGroup>
       <NewPasswordFields errors={errors} />
       <Button type="submit" disabled={pending}>
         {pending ? "Enregistrement…" : "Changer le mot de passe"}

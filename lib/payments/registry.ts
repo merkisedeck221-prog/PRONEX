@@ -31,3 +31,19 @@ export function assertProviderAllowed(name: PaymentProviderName, env: PaymentEnv
     );
   }
 }
+
+/**
+ * C1 (audit du 30/11/2026) : le paiement simulé crédite sans argent réel.
+ * En production, seul un administrateur peut l'utiliser (essais), sauf
+ * ouverture explicite (PAYMENT_MOCK_PUBLIC=true). Hors production : tous.
+ */
+export function canUseMockPayment(input: {
+  allowed: boolean;
+  production: boolean;
+  mockPublic: boolean;
+  role: string | null | undefined;
+}): boolean {
+  if (!input.allowed) return false;
+  if (!input.production || input.mockPublic) return true;
+  return input.role === "admin";
+}

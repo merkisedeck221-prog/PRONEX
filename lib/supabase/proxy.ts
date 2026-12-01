@@ -14,7 +14,7 @@ import type { Database } from "@/types/database";
  * - Aucune redirection ici : la protection des pages est faite par les mises en
  *   page (app/(app), app/admin), côté serveur.
  */
-export async function updateSession(request: NextRequest): Promise<NextResponse> {
+export async function updateSession(request: NextRequest, extraHeaders: Record<string, string> = {}): Promise<NextResponse> {
   const requestedPath = request.nextUrl.pathname + request.nextUrl.search;
   // Lu avant le rafraîchissement : un cookie expiré ou corrompu sera effacé ensuite.
   const hadSession = request.cookies
@@ -26,6 +26,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     h.set(PATHNAME_HEADER, requestedPath);
     // Toujours recalculé ici : une valeur envoyée par le client est écrasée.
     h.set(HAD_SESSION_HEADER, hadSession ? "1" : "0");
+    for (const [name, value] of Object.entries(extraHeaders)) h.set(name, value);
     return h;
   };
 

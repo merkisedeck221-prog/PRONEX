@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { requireUser } from "@/lib/auth/session";
-import { isMockPaymentAllowed } from "@/lib/payments";
+import { isMockPaymentAllowedFor } from "@/lib/payments";
 import { simulateMockPaymentAction } from "@/lib/payments/actions";
 import { getOwnTopup } from "@/lib/payments/queries";
 import { topupIdSchema } from "@/lib/payments/schemas";
@@ -17,7 +17,7 @@ export default async function MockPaymentPage({ params, searchParams }: PageProp
   const user = await requireUser();
   const { topupId } = await params;
   const id = topupIdSchema.safeParse(topupId);
-  if (!id.success || !isMockPaymentAllowed()) notFound();
+  if (!id.success || !isMockPaymentAllowedFor(user.profile.role)) notFound();
 
   const topup = await getOwnTopup(user.id, id.data);
   if (!topup || topup.provider !== "mock") notFound();
