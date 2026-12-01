@@ -311,6 +311,8 @@ Demande du porteur : revoir et durcir la sécurité côté utilisateur, administ
 | F3 | Faible | Textes d'API-Football (noms, motifs d'absence, stade, conseil) **nettoyés et bornés** avant l'envoi à l'IA (`externalText`) : caractères de contrôle, invisibles et de balisage retirés. Données seulement, le prompt ne change pas. | Tests unitaires. |
 | IA | — | Plafond quotidien **par compte** des analyses à la demande (30 demandes / 24 h), en plus des 5 demandes / 10 min et du plafond global. | Tests de configuration ; contrôle serveur avant toute réservation. |
 
+**M4, à faire par le porteur** (Vercel → Settings → Environment Variables) : supprimer les variables ajoutées par l'intégration Supabase que l'application n'utilise pas. Elles ne sont jamais envoyées au navigateur, mais elles donneraient un accès direct à la base si elles fuitaient : `POSTGRES_PASSWORD`, `POSTGRES_URL`, `POSTGRES_PRISMA_URL`, `POSTGRES_URL_NON_POOLING`, `POSTGRES_USER`, `POSTGRES_HOST`, `POSTGRES_DATABASE`, `SUPABASE_JWT_SECRET`, `SUPABASE_SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. À GARDER : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` et les variables PRONEX.
+
 **Risques acceptés (justifiés)**
 - **F1** : l'acceptation des CGU est déclarée par le formulaire ; une inscription faite directement avec l'API peut fournir la même déclaration. Imposer cette valeur dans la base ne prouverait rien de plus. La limitation par IP et la confirmation d'e-mail réduisent l'abus.
 - **Styles** : `style-src` garde `'unsafe-inline'` (attributs `style` de React, polices). Un style injecté ne peut pas exécuter de code.
