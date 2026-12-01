@@ -96,14 +96,17 @@ export async function simulateMockPaymentAction(topupId: string, outcome: string
   const supabase = await createClient();
   const { data: topup } = await supabase
     .from("topups")
-    .select("id, provider, provider_ref, status")
+    .select("id, provider, provider_ref, status, amount_xof")
     .eq("id", id.data)
     .eq("user_id", user.id)
     .maybeSingle();
   if (!topup || topup.provider !== "mock" || !topup.provider_ref) redirect("/recharger");
 
   if (topup.status === "pending") {
-    const response = await processPaymentWebhook("mock", buildSignedMockWebhook(topup.provider_ref, status.data));
+    const response = await processPaymentWebhook("mock", buildSignedMockWebhook(topup.provider_ref, status.data, {
+      // Paiement simulé : le « fournisseur » annonce le prix enregistré de la recharge.
+      amountXof: status.data === "succeeded" ? topup.amount_xof : null,
+    }));
     if (!response.ok) console.error("[payments] paiement simulé :", response.status, await response.text());
   }
   redirect(back.startsWith("/recharger/resultat") ? back : resultUrl(topup.id, back));

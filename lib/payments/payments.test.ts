@@ -97,3 +97,20 @@ describe("entrée de la recharge", () => {
     expect(topupErrorMessage("XYZ")).toMatch(/Aucun montant/);
   });
 });
+
+describe("notification du paiement simulé (montant, devise, identifiant)", () => {
+  it("le corps doit porter l'identifiant de notification, le montant et la devise", async () => {
+    const { mockWebhookBodySchema } = await import("./mock");
+    const ref = "mock_00000000-0000-4000-8000-000000000000";
+    expect(mockWebhookBodySchema.safeParse({ providerRef: ref, status: "succeeded" }).success).toBe(false);
+    expect(
+      mockWebhookBodySchema.safeParse({ providerRef: ref, status: "succeeded", eventId: "e1", amountXof: 5000, currency: "XOF" }).success,
+    ).toBe(true);
+    expect(
+      mockWebhookBodySchema.safeParse({ providerRef: ref, status: "succeeded", eventId: "e1", amountXof: 49.5, currency: "XOF" }).success,
+    ).toBe(false);
+    expect(
+      mockWebhookBodySchema.safeParse({ providerRef: ref, status: "succeeded", eventId: "e1", amountXof: 5000, currency: "xof" }).success,
+    ).toBe(false);
+  });
+});

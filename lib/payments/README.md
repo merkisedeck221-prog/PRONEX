@@ -9,14 +9,15 @@ Le fournisseur des **nouvelles** recharges est choisi par `PAYMENT_PROVIDER` (`i
 | `registry.ts` | Règles pures : fournisseur autorisé ? (mock refusé en production si un vrai fournisseur est configuré, RG-F6-3) |
 | `index.ts` | Registre : `getPaymentProvider()`, `getProviderForWebhook(name)`, `isMockPaymentAllowed()` |
 | `mock.ts`, `mock-signature.ts` | Fournisseur simulé : page interne `/recharger/paiement-simule/[topupId]`, notifications signées HMAC-SHA256 |
-| `webhook.ts` | Traitement commun des notifications : vérification par le fournisseur → recharge retrouvée par (`provider`, `provider_ref`) → `apply_topup()` (clé secrète) |
+| `webhook.ts` | Traitement commun des notifications : signature vérifiée par le fournisseur → reconfirmation serveur à serveur (`getStatus`, si disponible) → `apply_payment()` (clé secrète, une transaction PostgreSQL) |
+| `webhook-response.ts` | Traduction pure (testée) du résultat de `apply_payment()` en réponse HTTP |
 | `actions.ts` | Server Actions : `startTopupAction` (choix d'un pack), `simulateMockPaymentAction` (boutons du mock) |
 | `queries.ts`, `schemas.ts` | Lectures (session utilisateur) et schémas Zod |
 
 ## Parcours
 
 1. `/recharger` → `startTopupAction` : `create_topup(pack_id, provider)` (session ; montants lus **en base**), puis `provider.createCheckout()`, puis `topups.provider_ref` (écriture serveur), puis redirection vers `redirectUrl`.
-2. Le fournisseur notifie `POST /api/payments/webhook/<provider>` → `processPaymentWebhook()` → `apply_topup(topup_id, status)` : crédit unique (idempotent), 200 même pour un doublon.
+2. Le fournisseur notifie `POST /api/payments/webhook/<provider>` → `processPaymentWebhook()` → `apply_payment(provider, event_id, provider_ref, statut, montant, devise)` → `apply_topup()` : crédit unique, 200 même pour un doublon (voir « Architecture sécurisée » ci-dessous).
 3. L'utilisateur revient sur `/recharger/resultat?topup=<id>&next=<page d'origine>` (rafraîchie toutes les 3 s pendant 30 s si en attente).
 
 ## Ajouter FedaPay ou KkiaPay (non implémentés)
@@ -36,3 +37,40 @@ Le fournisseur des **nouvelles** recharges est choisi par `PAYMENT_PROVIDER` (`i
 6. Passer `PAYMENT_PROVIDER=fedapay` sur Vercel : le mock est alors refusé automatiquement en production (création de paiement et webhook `mock` → 404).
 
 Points d'attention : les montants XOF sont des entiers ; la `provider_ref` est unique en base (idempotence) ; ne jamais créditer depuis l'URL de retour (seul le webhook vérifié crédite).
+
+## Architecture sécurisée des paiements (audit financier du 01/12/2026)
+
+```
+Navigateur ──(packId seulement)──► startTopupAction ──► start_topup()   montant et crédits LUS EN BASE
+                                                        │                 verrou par utilisateur (≤ 10 en attente / h)
+                                                        ▼
+                                   provider.createCheckout(montant base) ──► page du fournisseur
+Fournisseur ──(webhook signé)──► /api/payments/webhook/<fournisseur>
+     1. handleWebhook : signature HMAC vérifiée sur le corps BRUT (temps constant), horodatage récent
+     2. getStatus (si disponible) : le « réussi » est reconfirmé par l'API du fournisseur
+     3. apply_payment() — service_role, UNE transaction PostgreSQL :
+          a. payment_events (provider, event_id) UNIQUE  → une notification rejouée n'est jamais retraitée
+          b. recharge verrouillée (SELECT … FOR UPDATE) par (provider, provider_ref)
+          c. réussi : montant payé = topups.amount_xof ET devise = XOF, sinon AUCUN crédit (« à vérifier »)
+          d. réussi après échec / annulation : AUCUN crédit automatique (« à vérifier »)
+          e. apply_topup() : portefeuille verrouillé, une écriture au grand livre
+Retour navigateur ──► /recharger/resultat   (affiche seulement ; ne crédite JAMAIS)
+```
+
+Garanties en base (indépendantes du code) :
+- `wallets.balance >= 0`, `credit_transactions.balance_after >= 0` ; aucune écriture directe possible par les clés publiques.
+- Grand livre immuable (`protect_ledger`) et **une seule écriture par opération** : index uniques sur `reference_id` pour `topup`, `generation_hold`, `generation_release`, `reversal`.
+- Recharges : montant, crédits, fournisseur et titulaire **figés** ; référence du fournisseur posée une seule fois ; statut final définitif (`private.protect_topup`).
+- Notifications non créditées visibles dans **Administration → Moyens de paiement → Paiements à vérifier**.
+
+Contrat d'un fournisseur réel (`handleWebhook`) : renvoyer `{ providerRef, status, eventId, amountXof, currency }` où
+`eventId` est l'identifiant unique de la notification chez le fournisseur (sinon l'identifiant de transaction suivi du statut),
+`amountXof` le montant **réellement payé** (entier, francs CFA) et `currency` la devise renvoyée par le fournisseur. Ne jamais
+reprendre ces valeurs depuis notre propre base : c'est leur comparaison avec la base qui protège contre un paiement partiel.
+
+Avant d'ouvrir un vrai fournisseur au public :
+1. Implémenter `getStatus()` (reconfirmation serveur à serveur) : obligatoire pour FedaPay / KkiaPay.
+2. Secret de webhook distinct par environnement ; URL de notification en HTTPS uniquement.
+3. Tester en sandbox : paiement réussi, échoué, annulé, notification rejouée, montant modifié, notification falsifiée.
+4. Passer `PAYMENT_PROVIDER=<fournisseur>` : le paiement simulé est alors refusé en production.
+5. Remboursements / contestations côté fournisseur : les traiter par `admin_reverse_transaction` ou `admin_adjust_balance` (journalisés), jamais par une modification directe.

@@ -622,6 +622,59 @@ export type Database = {
           },
         ]
       }
+      payment_events: {
+        Row: {
+          amount_xof: number | null
+          created_at: string
+          currency: string | null
+          detail: Json | null
+          event_id: string
+          id: number
+          outcome: string
+          provider: string
+          provider_ref: string | null
+          reported_status: string
+          topup_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount_xof?: number | null
+          created_at?: string
+          currency?: string | null
+          detail?: Json | null
+          event_id: string
+          id?: never
+          outcome?: string
+          provider: string
+          provider_ref?: string | null
+          reported_status: string
+          topup_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount_xof?: number | null
+          created_at?: string
+          currency?: string | null
+          detail?: Json | null
+          event_id?: string
+          id?: never
+          outcome?: string
+          provider?: string
+          provider_ref?: string | null
+          reported_status?: string
+          topup_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_events_topup_id_fkey"
+            columns: ["topup_id"]
+            isOneToOne: false
+            referencedRelation: "topups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       prediction_analyses: {
         Row: {
           created_at: string
@@ -1372,6 +1425,17 @@ export type Database = {
       run_health_check: { Args: never; Returns: Json }
       admin_adjust_balance: {
         Args: { p_amount: number; p_reason: string; p_user_id: string }
+        Returns: Json
+      }
+      apply_payment: {
+        Args: {
+          p_amount_xof: number
+          p_currency: string
+          p_event_id: string
+          p_provider: string
+          p_provider_ref: string
+          p_status: string
+        }
         Returns: Json
       }
       apply_topup: {

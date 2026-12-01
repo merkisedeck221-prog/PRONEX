@@ -1312,3 +1312,9 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - Effet visible : en production, les utilisateurs voient « Paiement bientôt disponible » sur `/recharger` tant que le paiement réel n'est pas branché.
 - **01/12/2026 : fusion (PR n° 38) et migrations appliquées en production.** Vérifié en ligne : `is_admin()` exige `aal2`, rôle non modifiable par l'API, `check_rate_limit` réservée au serveur, `create_topup` fermée ; CSP à nonce servie, aucune violation sur les pages publiques ; 9ᵉ tentative de connexion refusée (compteur de test effacé ensuite). L'administrateur de production n'a pas encore de code TOTP : il l'activera à sa première visite de `/admin`.
 - **M4 (secrets inutiles dans Vercel)** : aucun outil de suppression disponible ; à supprimer par le porteur (liste dans `docs/SECURITE.md` § 9 sexdecies).
+
+## Audit de sécurité financière (01/12/2026)
+
+- Rapport complet : `docs/AUDIT-FINANCIER.md`. Attaques réelles sur la base de test uniquement (prix, crédits, solde négatif, doubles débits, requêtes simultanées, rejeux, codes promo, faux paiements, restrictions d'achat) : aucune fraude possible ; 1 contournement de plafond (FIN-1) et 1 faiblesse du futur circuit de paiement (FIN-2) corrigés.
+- Migration `20261201090000_financial_hardening.sql` : appliquée et vérifiée sur la base de test ; essai annulé concluant en production ; **à appliquer en production juste après la fusion**.
+- Code : `apply_payment` dans `lib/payments/webhook.ts`, contrat fournisseur avec montant / devise / identifiant de notification (`types.ts`, `mock.ts`), `webhook-response.ts` (+ test), liste « Paiements à vérifier » dans `/admin/paiements`, architecture dans `lib/payments/README.md`.
