@@ -64,6 +64,9 @@ const serverSchema = z.object({
     blankToUndefined,
     z.string().min(32, { error: "32 caractères minimum" }).optional(),
   ),
+  // Paiement simulé en PRODUCTION : réservé aux administrateurs, sauf PAYMENT_MOCK_PUBLIC=true
+  // (décision explicite du porteur : n'importe quel compte obtiendrait des crédits gratuits).
+  PAYMENT_MOCK_PUBLIC: z.preprocess(blankToUndefined, z.enum(["true", "false"]).default("false")),
 });
 
 export type ClientEnv = z.infer<typeof clientSchema>;

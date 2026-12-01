@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Exo_2, Geist, Geist_Mono, Inter_Tight } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
+import { headers } from "next/headers";
+import { NONCE_HEADER, ZOD_JITLESS_SCRIPT } from "@/lib/security/csp";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, siteUrl } from "@/lib/seo/site";
 
@@ -49,7 +51,9 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Nonce CSP posé par proxy.ts (chaque page est rendue à la demande).
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
     <html
       lang="fr"
@@ -58,7 +62,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         {/* Thème clair / sombre choisi sur l'appareil, appliqué avant l'affichage */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* CSP stricte : Zod ne teste jamais « new Function » (avant tout script de l'application) */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: ZOD_JITLESS_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col">
         <a

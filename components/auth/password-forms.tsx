@@ -41,7 +41,7 @@ function NewPasswordFields({ errors }: { errors: Record<string, string[] | undef
   return (
     <FieldGroup>
       <TextField name="password" label="Nouveau mot de passe" type="password" autoComplete="new-password"
-        required description="8 caractères minimum." errors={errors.password} />
+        required description="8 caractères minimum, dont une lettre et un chiffre." errors={errors.password} />
       <TextField name="confirmPassword" label="Confirmation" type="password" autoComplete="new-password"
         required errors={errors.confirmPassword} />
     </FieldGroup>

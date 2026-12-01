@@ -5,6 +5,7 @@ import { buildMatchContext } from "@/lib/ai/context/build";
 import { generateForFixture } from "@/lib/ai/pipeline";
 import { requireUser } from "@/lib/auth/session";
 import { getServerEnvKeys } from "@/lib/env";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { runJob, startOfUtcDay } from "@/lib/sync/runner";
@@ -35,6 +36,10 @@ export async function requestGenerationAction(
   const input = generationInputSchema.safeParse({ fixtureId, marketCode, idempotencyKey });
   if (!input.success) return { ok: false, code: "INVALID_INPUT", message: generationErrorMessage("INVALID_INPUT") };
 
+  // Plafond quotidien par compte (audit : abus des générations IA), avant toute réservation.
+  const limit = await enforceRateLimit([["generation_request_user", user.id]]);
+  if (!limit.allowed) return { ok: false, code: "RATE_LIMIT", message: limit.message };
+
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("request_generation", {
     p_fixture_id: input.data.fixtureId,
@@ -60,6 +65,8 @@ export async function runGenerationAction(requestId: string): Promise<Generation
   const user = await requireUser();
   const id = z.uuid().safeParse(requestId);
   if (!id.success) return { status: "failed", message: "Demande invalide." };
+  const limit = await enforceRateLimit([["generation_run_user", user.id]]);
+  if (!limit.allowed) return { status: "failed", message: limit.message };
 
   // Propriété de la demande : la RLS ne renvoie que les demandes de l'utilisateur.
   const supabase = await createClient();

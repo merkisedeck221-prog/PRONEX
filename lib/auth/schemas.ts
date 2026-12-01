@@ -16,11 +16,17 @@ export const emailSchema = z.preprocess(
   z.email({ error: "Adresse e-mail invalide." }).max(254, { error: "Adresse e-mail trop longue." }),
 );
 
-/** 8 caractères minimum (cahier des charges), 72 maximum (limite de Supabase Auth). */
+/**
+ * NOUVEAU mot de passe : 8 caractères minimum (cahier des charges), 72 maximum
+ * (limite de Supabase Auth), au moins une lettre et un chiffre (audit E2).
+ * La connexion n'applique pas ces règles (anciens mots de passe acceptés).
+ */
 export const passwordSchema = z
   .string({ error: "Mot de passe requis." })
-  .min(8, { error: "Le mot de passe doit contenir au moins 8 caractères." })
-  .max(72, { error: "Le mot de passe ne doit pas dépasser 72 caractères." });
+  .min(8, { error: "Le mot de passe doit contenir au moins 8 caractères.", abort: true })
+  .max(72, { error: "Le mot de passe ne doit pas dépasser 72 caractères.", abort: true })
+  .regex(/\p{L}/u, { error: "Le mot de passe doit contenir au moins une lettre.", abort: true })
+  .regex(/\p{N}/u, { error: "Le mot de passe doit contenir au moins un chiffre." });
 
 export const displayNameSchema = z.preprocess(
   trimmed,

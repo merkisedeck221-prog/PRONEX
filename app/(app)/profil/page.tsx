@@ -80,7 +80,7 @@ export default async function ProfilePage() {
         />
       </Section>
 
-      <Section id="securite" icon={KeyRoundIcon} title="Sécurité" description="Choisissez un mot de passe d'au moins 8 caractères, différent de vos autres comptes.">
+      <Section id="securite" icon={KeyRoundIcon} title="Sécurité" description="Choisissez un mot de passe d'au moins 8 caractères (lettres et chiffres), différent de vos autres comptes.">
         <ChangePasswordForm />
       </Section>
 

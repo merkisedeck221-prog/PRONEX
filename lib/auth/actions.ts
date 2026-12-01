@@ -16,6 +16,7 @@ import {
 } from "@/lib/auth/schemas";
 import { BannedAccountError, requireUser } from "@/lib/auth/session";
 import { formDataToObject, safeValues, validateForm, type FormState } from "@/lib/forms";
+import { enforceRateLimit, getClientIp } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -36,6 +37,9 @@ export async function signUpAction(_prev: FormState, formData: FormData): Promis
   const parsed = validateForm(signUpSchema, values);
   if (!parsed.ok) return parsed.state;
   const input = parsed.data;
+
+  const limit = await enforceRateLimit([["signup_ip", await getClientIp()]]);
+  if (!limit.allowed) return errorState(limit.message, values);
 
   const supabase = await createClient();
   const origin = await getRequestOrigin();
@@ -73,6 +77,13 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
   const parsed = validateForm(signInSchema, values);
   if (!parsed.ok) return parsed.state;
 
+  // Avant tout appel à Supabase Auth : par IP et par adresse visée (devinette de mot de passe).
+  const limit = await enforceRateLimit([
+    ["signin_ip", await getClientIp()],
+    ["signin_email", parsed.data.email],
+  ]);
+  if (!limit.allowed) return errorState(limit.message, values);
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error || !data.user) {
@@ -93,6 +104,12 @@ export async function forgotPasswordAction(_prev: FormState, formData: FormData)
   const values = formDataToObject(formData);
   const parsed = validateForm(forgotPasswordSchema, values);
   if (!parsed.ok) return parsed.state;
+
+  const limit = await enforceRateLimit([
+    ["forgot_ip", await getClientIp()],
+    ["forgot_email", parsed.data.email],
+  ]);
+  if (!limit.allowed) return errorState(limit.message, values);
 
   const supabase = await createClient();
   const origin = await getRequestOrigin();
@@ -115,6 +132,9 @@ export async function forgotPasswordAction(_prev: FormState, formData: FormData)
 export async function resetPasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = validateForm(newPasswordSchema, formDataToObject(formData));
   if (!parsed.ok) return parsed.state;
+
+  const limit = await enforceRateLimit([["reset_ip", await getClientIp()]]);
+  if (!limit.allowed) return errorState(limit.message);
 
   const supabase = await createClient();
   const {
@@ -168,12 +188,18 @@ export async function changePasswordAction(_prev: FormState, formData: FormData)
   if (!parsed.ok) return parsed.state;
 
   let email: string;
+  let userId: string;
   try {
-    email = (await requireUser()).email;
+    const user = await requireUser();
+    email = user.email;
+    userId = user.id;
   } catch (error) {
     if (error instanceof BannedAccountError) return errorState(error.message);
     throw error;
   }
+
+  const limit = await enforceRateLimit([["password_check_user", userId]]);
+  if (!limit.allowed) return errorState(limit.message);
 
   // Vérification du mot de passe actuel avec un client qui ne garde aucune
   // session (la session en cours n'est ni remplacée ni dégradée).
