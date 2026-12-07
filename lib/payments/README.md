@@ -96,6 +96,10 @@ Règles : `AGENTS.md` § SasPay et skill `.claude/skills/saspay-integration/`. D
   relit le paiement chez SasPay (`checkPayment` → `GET /payments/{id}/verify/`, référence ENREGISTRÉE en base, jamais
   une donnée du navigateur) et applique un statut final par `apply_payment` (même `eventId` que le webhook : jamais
   deux fois). Indispensable en sandbox (le statut n'avance que sur `/verify/`), filet de sécurité en réel.
+- **Compte marchand partagé** (07/12/2026 : PRONEX encaisse sur le compte SasPay Live « Digiflex » du porteur, qui
+  vend aussi d'autres produits) : tous les webhooks du compte reçoivent toutes ses transactions. `processPaymentWebhook`
+  ignore (200, sans écriture) toute transaction dont la référence ne correspond à aucune recharge PRONEX
+  (`isKnownTopup`). Le webhook de l'autre application recevra aussi les paiements PRONEX : il doit les ignorer.
 - **Erreurs** : 401 / 403 / 404 / 409 / 422 / 429 traduites en messages français (`saspayErrorMessage`), jamais de clé
   ni de corps complet dans les journaux ; 429 : le client est invité à patienter (aucune boucle de relance).
 - ⚠ Tableau de bord SasPay : activer « Autoriser le choix du mode de frais par l'API », sinon ADD_ON est ignoré.

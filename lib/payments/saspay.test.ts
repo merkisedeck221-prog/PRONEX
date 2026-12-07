@@ -210,6 +210,16 @@ describe("fournisseur SasPay mobile money (API simulée, aucun appel réel)", ()
     expect(await saspayProvider.checkPayment!(PAY)).toMatchObject({ status: "failed", eventId: `transaction.failed:${PAY}` });
   });
 
+  it("requête de contrôle sans signature (création du webhook) : 200 ignorée, rien traité", async () => {
+    const ping = new Request("https://pronex.vercel.app/api/payments/webhook/saspay", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ event: "transaction.success", data: { id: PAY } }),
+    });
+    await expect(saspayProvider.handleWebhook(ping)).rejects.toBeInstanceOf(WebhookIgnoredError);
+    expect(calls).toHaveLength(0);
+  });
+
   it("signature fausse ou expirée : refus (401), aucun appel à SasPay", async () => {
     await expect(saspayProvider.handleWebhook(signedRequest("transaction.success", { id: PAY }, undefined, "faux".repeat(10)))).rejects.toBeInstanceOf(
       WebhookVerificationError,

@@ -33,6 +33,13 @@ export async function processPaymentWebhook(providerName: string, request: Reque
     return Response.json({ ok: false, error: "Erreur interne." }, { status: 500 });
   }
 
+  // Compte marchand partagé (ex. SasPay Digiflex : d'autres ventes que PRONEX) :
+  // une transaction qui ne correspond à AUCUNE recharge PRONEX est ignorée (200),
+  // sans appel au fournisseur ni écriture.
+  if (provider.name !== "mock" && !(await isKnownTopup(provider.name, notification.providerRef))) {
+    return Response.json({ ok: true, ignored: true }, { status: 200 });
+  }
+
   // Double vérification auprès du fournisseur (vrais fournisseurs) : on ne croit
   // pas un « réussi » sur parole, même signé.
   if (notification.status === "succeeded" && provider.getStatus) {
@@ -82,4 +89,21 @@ export async function applyVerifiedPayment(providerName: string, notification: W
   }
   if (parsed.data.review) console.error("[payments] notification mise de côté pour vérification :", parsed.data.code, notification.providerRef);
   return parsed.data;
+}
+
+/** La référence du fournisseur correspond-elle à une recharge PRONEX ? (erreur : true, pour ne rien perdre) */
+async function isKnownTopup(providerName: string, providerRef: string): Promise<boolean> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from("topups")
+      .select("id")
+      .eq("provider", providerName)
+      .eq("provider_ref", providerRef)
+      .limit(1)
+      .maybeSingle();
+    if (error) return true;
+    return data !== null;
+  } catch {
+    return true;
+  }
 }
