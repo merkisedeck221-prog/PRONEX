@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 type Logo = { src: string; bg: string; padding?: string };
 
 const MTN: Logo = { src: "/payments/networks/mtn.svg", bg: "#FFCB05", padding: "p-1" };
-const ORANGE: Logo = { src: "/payments/networks/orange.svg", bg: "#FF7900", padding: "p-0" };
-const MOOV: Logo = { src: "/payments/networks/moov.png", bg: "#FFFFFF", padding: "p-0.5" };
+const ORANGE: Logo = { src: "/payments/networks/orange.svg", bg: "#FFFFFF", padding: "p-0" };
+const MOOV: Logo = { src: "/payments/networks/moov.png", bg: "#FFFFFF", padding: "p-0" };
 const WAVE: Logo = { src: "/payments/networks/wave.png", bg: "#FFFFFF", padding: "p-1" };
 const MIXX: Logo = { src: "/payments/networks/mixx.svg", bg: "#FFFFFF", padding: "p-1" };
 
@@ -39,7 +39,7 @@ const LOGOS: Partial<Record<MobileMoneyNetwork, Logo>> = {
 
 export function NetworkLogo({ network, className }: { network: MobileMoneyNetwork; className?: string }) {
   const logo = LOGOS[network];
-  const box = cn("flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/10", className);
+  const box = cn("flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/10", className);
   if (!logo) {
     return (
       <span aria-hidden className={cn(box, "px-1 text-center text-[9px] leading-none font-extrabold")} style={{ backgroundColor: "#042644", color: "#FFFFFF" }}>
@@ -49,7 +49,7 @@ export function NetworkLogo({ network, className }: { network: MobileMoneyNetwor
   }
   return (
     <span aria-hidden className={cn(box, logo.padding)} style={{ backgroundColor: logo.bg }}>
-      <Image src={logo.src} alt="" width={48} height={48} className="size-full object-contain" />
+      <Image src={logo.src} alt="" width={56} height={56} className="size-full object-contain" />
     </span>
   );
 }
