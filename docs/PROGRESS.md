@@ -1381,3 +1381,4 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - Un réseau non ouvert sur le compte SasPay renvoie `no_route_available` : message clair, rien débité. MTN et Moov Bénin : demande d'activation envoyée à SasPay par le porteur.
 - Non testé en sandbox depuis cette session (pas de clé de test) : tests unitaires avec API simulée. Premier paiement réel par pays à faire par le porteur.
 - Reste : Guinée (GNF), Cameroun, Congo, Gabon (XAF), RD Congo (CDF) — prix par devise et ouverture chez SasPay à décider.
+- 07/12/2026 : les offres (page Packs et landing) n'affichent plus que les crédits (« 18 crédits »), plus le nombre de pronostics correspondant (décision du porteur).

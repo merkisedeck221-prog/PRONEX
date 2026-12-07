@@ -45,8 +45,8 @@ describe("configuration centrale des abonnements", () => {
     expect(isSubscriptionPlan("PREMIUM")).toBe(false);
     expect(offerLabel("STARTER")).toBe("Pack Starter");
     expect(offerLabel("UNLIMITED")).toBe("Abonnement Illimité");
-    expect(packCreditsLabel(18, 6)).toBe("18 crédits · 3 pronostics");
-    expect(packCreditsLabel(6, 6)).toBe("6 crédits · 1 pronostic");
+    expect(packCreditsLabel(18)).toBe("18 crédits");
+    expect(packCreditsLabel(1)).toBe("1 crédit");
   });
 
   it("la formule minimale affichée pour chaque catégorie correspond bien aux catégories en base", () => {

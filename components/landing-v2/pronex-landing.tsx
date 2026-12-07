@@ -508,7 +508,7 @@ export function PronexLanding({ marketCodes, plans, competitions }: Props) {
                             {p.monthly_quota ?? "∞"}
                             <small>
                               {p.monthly_quota
-                                ? `crédits · ${p.unit_cost > 0 ? Math.floor(p.monthly_quota / p.unit_cost) : 0} pronostics`
+                                ? "crédits"
                                 : "pronostics illimités"}
                             </small>
                           </p>

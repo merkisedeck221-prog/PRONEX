@@ -79,7 +79,7 @@ export default async function AbonnementsPage({ searchParams }: PageProps<"/rech
                 {mine.packs.map((pack) => (
                   <li key={pack.id}>
                     Pack {PLAN_LABELS[pack.plan_code]} (niveau {AI_LEVEL_LABELS[pack.ai_level]}) :{" "}
-                    {packCreditsLabel(Math.max(0, (pack.quota_total ?? 0) - pack.quota_used), pack.unit_cost)} · expire le{" "}
+                    {packCreditsLabel(Math.max(0, (pack.quota_total ?? 0) - pack.quota_used))} · expire le{" "}
                     {formatDateTime(pack.ends_at, timezone)}
                   </li>
                 ))}
@@ -139,7 +139,7 @@ export default async function AbonnementsPage({ searchParams }: PageProps<"/rech
                       </p>
                     </div>
                     <p className="text-sm font-medium">
-                      {plan.monthly_quota === null ? "Pronostics illimités, sans crédits" : packCreditsLabel(plan.monthly_quota, plan.unit_cost)}
+                      {plan.monthly_quota === null ? "Pronostics illimités, sans crédits" : packCreditsLabel(plan.monthly_quota)}
                       <span className="block text-xs font-normal text-muted-foreground">
                         Catégories : {plan.categories.map((c) => CATEGORY_LABELS[c]).join(", ")}
                       </span>
