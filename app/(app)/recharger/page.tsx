@@ -4,7 +4,7 @@ import { TestPaymentBanner } from "@/components/payments/test-payment-banner";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { requireUser } from "@/lib/auth/session";
 import { getWalletBalance } from "@/lib/credits/queries";
-import { getPaymentProvider, isMockPaymentAllowedFor } from "@/lib/payments";
+import { getPaymentProvider, isProviderUsableBy } from "@/lib/payments";
 import { isMaintenanceMode } from "@/lib/payments/queries";
 import { AI_LEVEL_LABELS, CATEGORY_LABELS, PLAN_FEATURES, PLAN_LABELS, packCreditsLabel } from "@/lib/subscriptions/levels";
 import { getMySubscriptions, listActivePlans } from "@/lib/subscriptions/queries";
@@ -41,7 +41,7 @@ export default async function AbonnementsPage({ searchParams }: PageProps<"/rech
   const timezone = resolveTimezone(user.profile.timezone);
   const configured = currentProvider();
   // Audit C1 : en production, le paiement simulé n'est proposé qu'aux administrateurs.
-  const provider = configured && (configured.name !== "mock" || isMockPaymentAllowedFor(user.profile.role)) ? configured : null;
+  const provider = configured && isProviderUsableBy(configured, user.profile.role) ? configured : null;
   const comingSoon = configured !== null && provider === null;
   const current = mine.current;
 

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { requireUser } from "@/lib/auth/session";
-import { getPaymentProvider, isMockPaymentAllowedFor, PaymentConfigError } from "@/lib/payments";
+import { getPaymentProvider, isProviderUsableBy, PaymentConfigError } from "@/lib/payments";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -38,7 +38,8 @@ export async function startSubscriptionAction(_prev: StartSubscriptionState, for
     throw error;
   }
   // Audit C1 : le paiement simulé (sans argent réel) est réservé aux administrateurs en production.
-  if (provider.name === "mock" && !isMockPaymentAllowedFor(user.profile.role)) return { error: PAYMENT_SOON_MESSAGE };
+  // Sandbox SasPay : même règle (aucun pack gratuit avec des numéros de test en production).
+  if (!isProviderUsableBy(provider, user.profile.role)) return { error: PAYMENT_SOON_MESSAGE };
   // Mobile money (SasPay) : réseau et numéro validés AVANT de créer la commande.
   let mobileMoney: { network: MobileMoneyNetwork; phone: string } | undefined;
   if (provider.name === "saspay") {
