@@ -161,6 +161,7 @@ export default async function AbonnementsPage({ searchParams }: PageProps<"/rech
                         featured={featured}
                         mobileMoney={provider?.name === "saspay"}
                         defaultPhone={user.profile.phone}
+                        defaultCountry={user.profile.country}
                       />
                     </div>
                   </article>

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { normalizeBeninPhone } from "./mobile-money";
+import { normalizeBeninPhone, normalizeMobileMoneyPhone } from "./mobile-money";
+import type { MobileMoneyNetwork } from "./types";
 import { decimalToXof, paymentStatus, signSaspayPayload, unwrapSaspay, verifySaspaySignature, xofToDecimal } from "./saspay-api";
 import { SaspayApiError, saspayErrorMessage, saspayProvider } from "./saspay";
 import { PAYMENT_PROVIDER_NAMES, PaymentConfigError, WebhookIgnoredError, WebhookVerificationError } from "./types";
@@ -57,6 +58,19 @@ describe("règles pures", () => {
     expect(normalizeBeninPhone("abc")).toBeNull();
   });
 
+  it("numéros des pays XOF : écriture locale ou internationale, mauvaise longueur ou mauvais pays refusés", () => {
+    expect(normalizeMobileMoneyPhone("SN", "77 123 45 67")).toBe("+221771234567");
+    expect(normalizeMobileMoneyPhone("SN", "221771234567")).toBe("+221771234567");
+    expect(normalizeMobileMoneyPhone("SN", "+221 77 123 45 6")).toBeNull();
+    expect(normalizeMobileMoneyPhone("CI", "07 07 12 34 56")).toBe("+2250707123456");
+    expect(normalizeMobileMoneyPhone("CI", "7071234")).toBeNull();
+    expect(normalizeMobileMoneyPhone("TG", "+228 90 12 34 56")).toBe("+22890123456");
+    expect(normalizeMobileMoneyPhone("BF", "70 12 34 56")).toBe("+22670123456");
+    expect(normalizeMobileMoneyPhone("ML", "+223 76 12 34 56")).toBe("+22376123456");
+    expect(normalizeMobileMoneyPhone("NE", "96 12 34 56")).toBe("+22796123456");
+    expect(normalizeMobileMoneyPhone("NE", "+229 96 12 34 56")).toBeNull();
+  });
+
   it("statut : seul SUCCESS est un paiement réussi", () => {
     expect(paymentStatus("SUCCESS")).toBe("succeeded");
     expect(paymentStatus("FAILED")).toBe("failed");
@@ -106,7 +120,7 @@ describe("fournisseur SasPay mobile money (API simulée, aucun appel réel)", ()
     vi.unstubAllGlobals();
   });
 
-  const input = (mobileMoney?: { network: "mtn_bj" | "moov_bj" | "celtiis_bj"; phone: string }) => ({
+  const input = (mobileMoney?: { network: MobileMoneyNetwork; phone: string; otp?: string }) => ({
     topupId: TOPUP,
     amountXof: 2000,
     user: { id: "u1", email: "client@example.com", displayName: "Awa Sossou", phone: null },
@@ -160,6 +174,39 @@ describe("fournisseur SasPay mobile money (API simulée, aucun appel réel)", ()
     await expect(saspayProvider.createCheckout(input({ network: "card" as never, phone: "0197505050" }))).rejects.toBeInstanceOf(PaymentConfigError);
     await expect(saspayProvider.createCheckout(input({ network: "mtn_bj", phone: "97505050" }))).rejects.toBeInstanceOf(PaymentConfigError);
     expect(calls).toHaveLength(0);
+  });
+
+  it("autres pays XOF : pays déduit du réseau, numéro au format du pays, même montant en XOF", async () => {
+    const cases: [MobileMoneyNetwork, string, string, string][] = [
+      ["wave_sn", "77 123 45 67", "SN", "+221771234567"],
+      ["mtn_ci", "+225 05 12 34 56 78", "CI", "+2250512345678"],
+      ["togocel", "90 12 34 56", "TG", "+22890123456"],
+      ["moov_bf", "0022670123456", "BF", "+22670123456"],
+      ["orange_ml", "76123456", "ML", "+22376123456"],
+      ["airtel_ne", "96123456", "NE", "+22796123456"],
+    ];
+    for (const [network, phone, country, normalized] of cases) {
+      calls.length = 0;
+      routes["/payments/softpay/"] = { body: { id: PAY, status: "PENDING", checkout_url: "" } };
+      await saspayProvider.createCheckout(input({ network, phone }));
+      const body = JSON.parse(String(calls[0].init.body));
+      expect(body).toMatchObject({ amount: "2000.00", currency: "XOF", country, network, customer: { phone: normalized } });
+      expect(body).not.toHaveProperty("otp");
+    }
+  });
+
+  it("numéro d'un autre pays que le réseau : refusé sans appel", async () => {
+    await expect(saspayProvider.createCheckout(input({ network: "wave_sn", phone: "+2290197505050" }))).rejects.toBeInstanceOf(PaymentConfigError);
+    await expect(saspayProvider.createCheckout(input({ network: "mtn_bj", phone: "+221771234567" }))).rejects.toBeInstanceOf(PaymentConfigError);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("Orange Money CI / BF : code de paiement préalable exigé et transmis (champ otp)", async () => {
+    await expect(saspayProvider.createCheckout(input({ network: "orange_ci", phone: "0707123456" }))).rejects.toBeInstanceOf(PaymentConfigError);
+    expect(calls).toHaveLength(0);
+    routes["/payments/softpay/"] = { body: { id: PAY, status: "PENDING", checkout_url: "" } };
+    await saspayProvider.createCheckout(input({ network: "orange_ci", phone: "0707123456", otp: "482913" }));
+    expect(JSON.parse(String(calls[0].init.body))).toMatchObject({ country: "CI", network: "orange_ci", otp: "482913" });
   });
 
   it("erreur 422 de SasPay remontée en SaspayApiError (message français côté action)", async () => {

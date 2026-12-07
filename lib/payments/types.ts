@@ -8,14 +8,84 @@
 
 export const PAYMENT_PROVIDER_NAMES = ["mock", "saspay"] as const;
 
-/** Réseaux mobile money acceptés (Bénin, référentiel SasPay). Aucune carte bancaire. */
-export const MOBILE_MONEY_NETWORKS = ["mtn_bj", "moov_bj", "celtiis_bj"] as const;
+/**
+ * Réseaux mobile money acceptés (référentiel SasPay, codes exacts de
+ * docs.saspay.me/api-reference/reference/formats). Décision du porteur
+ * (07/12/2026) : Bénin + les 6 autres pays de la zone franc CFA d'Afrique de
+ * l'Ouest (XOF) — mêmes prix, mêmes crédits. Aucune carte bancaire.
+ * Exclus : réseaux marqués « inactif » chez SasPay (e_money_sn) et réseaux à
+ * confirmation OTP APRÈS le push (wizall_sn), non pris en charge par PRONEX.
+ */
+export const MOBILE_MONEY_NETWORKS = [
+  "mtn_bj", "moov_bj", "celtiis_bj",
+  "orange_bf", "moov_bf",
+  "orange_ci", "mtn_ci", "moov_ci", "wave_ci",
+  "orange_ml", "moov_ml", "mobi_cash_ml",
+  "airtel_ne",
+  "orange_sn", "wave_sn", "freemoney_sn",
+  "togocel", "moov_tg",
+] as const;
 export type MobileMoneyNetwork = (typeof MOBILE_MONEY_NETWORKS)[number];
-export const MOBILE_MONEY_LABELS: Record<MobileMoneyNetwork, string> = {
-  mtn_bj: "MTN MoMo",
-  moov_bj: "Moov Money",
-  celtiis_bj: "Celtiis Cash",
+
+/** Pays où PRONEX encaisse (tous en XOF : aucun change, mêmes prix). */
+export const MOBILE_MONEY_COUNTRIES = ["BJ", "BF", "CI", "ML", "NE", "SN", "TG"] as const;
+export type MobileMoneyCountry = (typeof MOBILE_MONEY_COUNTRIES)[number];
+export const MOBILE_MONEY_COUNTRY_NAMES: Record<MobileMoneyCountry, string> = {
+  BJ: "Bénin",
+  BF: "Burkina Faso",
+  CI: "Côte d'Ivoire",
+  ML: "Mali",
+  NE: "Niger",
+  SN: "Sénégal",
+  TG: "Togo",
 };
+
+export const MOBILE_MONEY_NETWORK_INFO: Record<
+  MobileMoneyNetwork,
+  {
+    country: MobileMoneyCountry;
+    label: string;
+    /** Le client doit générer un code de paiement AVANT la demande (champ `otp` du softpay). */
+    preOtp?: { instructions: string };
+  }
+> = {
+  mtn_bj: { country: "BJ", label: "MTN MoMo" },
+  moov_bj: { country: "BJ", label: "Moov Money" },
+  celtiis_bj: { country: "BJ", label: "Celtiis Cash" },
+  orange_bf: {
+    country: "BF",
+    label: "Orange Money",
+    preOtp: { instructions: "Générez d'abord un code de paiement depuis votre menu Orange Money (code USSD d'Orange), puis saisissez-le ici." },
+  },
+  moov_bf: { country: "BF", label: "Moov Money" },
+  orange_ci: {
+    country: "CI",
+    label: "Orange Money",
+    preOtp: { instructions: "Composez #144*82# sur votre téléphone pour obtenir votre code de paiement Orange Money, puis saisissez-le ici." },
+  },
+  mtn_ci: { country: "CI", label: "MTN MoMo" },
+  moov_ci: { country: "CI", label: "Moov Money" },
+  wave_ci: { country: "CI", label: "Wave" },
+  orange_ml: { country: "ML", label: "Orange Money" },
+  moov_ml: { country: "ML", label: "Moov Money" },
+  mobi_cash_ml: { country: "ML", label: "Mobi Cash" },
+  airtel_ne: { country: "NE", label: "Airtel Money" },
+  orange_sn: { country: "SN", label: "Orange Money" },
+  wave_sn: { country: "SN", label: "Wave" },
+  freemoney_sn: { country: "SN", label: "Mixx by Yas" },
+  togocel: { country: "TG", label: "Mixx by Yas" },
+  moov_tg: { country: "TG", label: "Moov Money" },
+};
+
+/** Libellé court d'un réseau (« Orange Money »). */
+export const MOBILE_MONEY_LABELS: Record<MobileMoneyNetwork, string> = Object.fromEntries(
+  MOBILE_MONEY_NETWORKS.map((n) => [n, MOBILE_MONEY_NETWORK_INFO[n].label]),
+) as Record<MobileMoneyNetwork, string>;
+
+export function networksOfCountry(country: MobileMoneyCountry): MobileMoneyNetwork[] {
+  return MOBILE_MONEY_NETWORKS.filter((n) => MOBILE_MONEY_NETWORK_INFO[n].country === country);
+}
+
 export type PaymentProviderName = (typeof PAYMENT_PROVIDER_NAMES)[number];
 
 /** Statut final d'un paiement, tel que transmis à apply_topup(). */
@@ -40,7 +110,7 @@ export type CreateCheckoutInput = {
   /** Libellé affiché par le fournisseur (« Pack Basic : 25 crédits »). */
   description: string;
   /** Mobile money : réseau et numéro du payeur (saisis par le client, validés côté serveur). */
-  mobileMoney?: { network: MobileMoneyNetwork; phone: string };
+  mobileMoney?: { network: MobileMoneyNetwork; phone: string; otp?: string };
 };
 
 export type CreateCheckoutResult = {
