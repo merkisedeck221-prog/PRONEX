@@ -79,10 +79,12 @@ export function offerLabel(code: string | null | undefined): string {
   return `${isSubscriptionPlan(code) ? "Abonnement" : "Pack"} ${PLAN_LABELS[code]}`;
 }
 
-/** « 18 crédits · 3 pronostics ». */
-export function packCreditsLabel(credits: number, unitCost: number): string {
-  const count = unitCost > 0 ? Math.floor(credits / unitCost) : 0;
-  return `${credits} crédit${credits > 1 ? "s" : ""} · ${count} pronostic${count > 1 ? "s" : ""}`;
+/**
+ * « 18 crédits ». Décision du porteur (07/12/2026) : les offres affichent
+ * seulement les crédits, jamais le nombre de pronostics correspondant.
+ */
+export function packCreditsLabel(credits: number): string {
+  return `${credits} crédit${credits > 1 ? "s" : ""}`;
 }
 
 export function isPlanCode(value: unknown): value is PlanCode {
