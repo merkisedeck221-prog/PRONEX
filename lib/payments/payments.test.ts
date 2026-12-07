@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deriveMockSecret, signMockPayload, verifyMockSignature } from "./mock-signature";
-import { canUseMockPayment, isProductionDeployment, isProviderAllowed } from "./registry";
+import { canUseMockPayment, canUseTestProvider, isProductionDeployment, isProviderAllowed } from "./registry";
 import { startTopupSchema, topupErrorMessage } from "./schemas";
 
 const SECRET = "s".repeat(40);
@@ -112,5 +112,14 @@ describe("notification du paiement simulé (montant, devise, identifiant)", () =
     expect(
       mockWebhookBodySchema.safeParse({ providerRef: ref, status: "succeeded", eventId: "e1", amountXof: 5000, currency: "xof" }).success,
     ).toBe(false);
+  });
+});
+
+describe("fournisseur en mode test (SasPay sandbox)", () => {
+  it("production : administrateurs seulement ; hors production ou fournisseur réel : tous", () => {
+    expect(canUseTestProvider({ isTest: true, production: true, role: "user" })).toBe(false);
+    expect(canUseTestProvider({ isTest: true, production: true, role: "admin" })).toBe(true);
+    expect(canUseTestProvider({ isTest: true, production: false, role: "user" })).toBe(true);
+    expect(canUseTestProvider({ isTest: false, production: true, role: "user" })).toBe(true);
   });
 });

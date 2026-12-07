@@ -6,6 +6,7 @@ import { saspayProvider } from "./saspay";
 import {
   assertProviderAllowed,
   canUseMockPayment,
+  canUseTestProvider,
   isProductionDeployment,
   isProviderAllowed,
   type PaymentEnvironment,
@@ -66,6 +67,15 @@ export function isMockPaymentAllowedFor(role: string | null | undefined): boolea
     mockPublic: PAYMENT_MOCK_PUBLIC === "true",
     role,
   });
+}
+
+/**
+ * Ce compte peut-il payer avec ce fournisseur ? Mock : règle C1 ci-dessus ;
+ * fournisseur en mode test (SasPay sandbox) : administrateurs seulement en production.
+ */
+export function isProviderUsableBy(provider: PaymentProvider, role: string | null | undefined): boolean {
+  if (provider.name === "mock") return isMockPaymentAllowedFor(role);
+  return canUseTestProvider({ isTest: provider.isTest, production: isProductionDeployment(), role });
 }
 
 export { PaymentConfigError, WebhookIgnoredError, WebhookVerificationError } from "./types";

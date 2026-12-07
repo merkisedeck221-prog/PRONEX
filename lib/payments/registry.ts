@@ -47,3 +47,13 @@ export function canUseMockPayment(input: {
   if (!input.production || input.mockPublic) return true;
   return input.role === "admin";
 }
+
+/**
+ * Un fournisseur de TEST (SasPay sandbox : numéros de test, aucun argent réel)
+ * ne doit jamais permettre d'obtenir un pack gratuitement en production : il est
+ * alors réservé aux administrateurs, comme le paiement simulé. Fournisseur réel : tous.
+ */
+export function canUseTestProvider(input: { isTest: boolean; production: boolean; role: string | null | undefined }): boolean {
+  if (!input.isTest || !input.production) return true;
+  return input.role === "admin";
+}
