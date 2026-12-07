@@ -48,7 +48,7 @@ export function SignUpForm() {
         <SelectField name="country" label="Pays" required options={COUNTRY_OPTIONS}
           defaultValue={v.country ?? DEFAULT_COUNTRY} errors={errors.country} />
         <TextField name="phone" label="Téléphone" type="tel" autoComplete="tel" inputMode="tel"
-          placeholder="+229 01 23 45 67" defaultValue={v.phone} errors={errors.phone}
+          placeholder="+221 77 123 45 67" defaultValue={v.phone} errors={errors.phone}
           description="Utile plus tard pour le paiement par Mobile Money." />
         <CheckboxField
           name="acceptTerms"

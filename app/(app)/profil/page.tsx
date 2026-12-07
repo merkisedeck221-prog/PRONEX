@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { signOutAction, signOutEverywhereAction } from "@/lib/auth/actions";
 import { requireUser } from "@/lib/auth/session";
 import { formatLongDate, resolveTimezone } from "@/lib/utils/dates";
+import { getTimezoneOptions, timezoneLabel } from "@/lib/utils/locales";
 
 export const metadata: Metadata = { title: "Profil · PRONEX" };
 
@@ -41,6 +42,11 @@ export default async function ProfilePage() {
   const user = await requireUser();
   const { profile } = user;
   const timezone = resolveTimezone(profile.timezone);
+  // Fuseau hors liste (environnement sans liste IANA complète) : on l'affiche quand même.
+  const allTimezoneOptions = getTimezoneOptions();
+  const timezoneOptions = allTimezoneOptions.some((o) => o.value === profile.timezone)
+    ? allTimezoneOptions
+    : [{ value: profile.timezone, label: timezoneLabel(profile.timezone) }, ...allTimezoneOptions];
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 space-y-6 px-4 py-6 sm:py-8">
@@ -77,6 +83,7 @@ export default async function ProfilePage() {
             phone: profile.phone,
             timezone: profile.timezone,
           }}
+          timezoneOptions={timezoneOptions}
         />
       </Section>
 

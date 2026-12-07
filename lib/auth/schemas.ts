@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { COUNTRY_CODES, TIMEZONE_VALUES } from "@/lib/utils/locales";
+import { isCountryCode, isValidTimezone } from "@/lib/utils/locales";
 
 /**
  * Schémas Zod des formulaires d'authentification et de profil.
@@ -36,18 +36,23 @@ export const displayNameSchema = z.preprocess(
     .max(50, { error: "Le nom d'affichage ne doit pas dépasser 50 caractères." }),
 );
 
-export const countrySchema = z.enum(COUNTRY_CODES, { error: "Choisissez un pays dans la liste." });
+export const countrySchema = z
+  .string({ error: "Choisissez un pays dans la liste." })
+  .refine(isCountryCode, { error: "Choisissez un pays dans la liste." });
 
 /** Facultatif : chiffres et espaces, « + » initial autorisé (même règle que la base). */
 export const phoneSchema = z.preprocess(
   blankToUndefined,
   z
     .string()
-    .regex(/^\+?[0-9 ]{6,20}$/, { error: "Numéro de téléphone invalide (chiffres uniquement, ex. +229 01 23 45 67)." })
+    .regex(/^\+?[0-9 ]{6,20}$/, { error: "Numéro de téléphone invalide : chiffres uniquement, avec l'indicatif du pays (ex. +221 77 123 45 67)." })
     .optional(),
 );
 
-export const timezoneSchema = z.enum(TIMEZONE_VALUES, { error: "Choisissez un fuseau horaire dans la liste." });
+/** Tout fuseau IANA valide (détecté sur l'appareil ou choisi dans la liste). */
+export const timezoneSchema = z
+  .string({ error: "Choisissez un fuseau horaire dans la liste." })
+  .refine(isValidTimezone, { error: "Choisissez un fuseau horaire dans la liste." });
 
 /** Case à cocher HTML : « on » si cochée, absente sinon. */
 const acceptTermsSchema = z.preprocess(
