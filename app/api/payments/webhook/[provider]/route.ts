@@ -9,3 +9,16 @@ export async function POST(request: Request, { params }: RouteContext<"/api/paym
   const { provider } = await params;
   return processPaymentWebhook(provider, request);
 }
+
+/**
+ * Contrôle de disponibilité fait par le fournisseur à la création du webhook
+ * (SasPay : « l'endpoint doit répondre correctement »). Ne révèle rien et
+ * n'effectue aucun traitement.
+ */
+export function GET() {
+  return Response.json({ ok: true });
+}
+
+export function HEAD() {
+  return new Response(null, { status: 200 });
+}

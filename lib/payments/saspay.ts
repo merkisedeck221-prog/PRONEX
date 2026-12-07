@@ -173,6 +173,11 @@ export const saspayProvider: PaymentProvider = {
     const { webhookSecret } = config();
     if (!webhookSecret) throw new PaymentConfigError("SASPAY_WEBHOOK_SECRET manquant : webhooks SasPay refusés.");
     const body = await request.text(); // corps BRUT : la signature porte sur lui
+    // Requête de contrôle SANS aucune signature (test de disponibilité du tableau de bord
+    // SasPay) : répondre 200 sans RIEN traiter. Une signature présente mais fausse reste refusée.
+    if (!request.headers.get(SASPAY_SIGNATURE_HEADER) && !request.headers.get(SASPAY_TIMESTAMP_HEADER)) {
+      throw new WebhookIgnoredError("Requête de contrôle non signée : ignorée");
+    }
     const check = verifySaspaySignature(
       webhookSecret,
       { signature: request.headers.get(SASPAY_SIGNATURE_HEADER), timestamp: request.headers.get(SASPAY_TIMESTAMP_HEADER) },
