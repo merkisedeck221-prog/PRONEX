@@ -10,7 +10,7 @@
 4. Chaque match à venir (fenêtre de 48 h) est analysé **une seule fois** par **OpenAI** (sortie JSON structurée, validée par Zod).
 5. 4 marchés : `MATCH_RESULT` (1N2), `EXACT_SCORE`, `OVER_UNDER_2_5`, `BTTS`.
 6. L'utilisateur débloque un marché ou le « match complet » ; le prix est configurable (`pricing_rules`, `app_settings`).
-7. Recharge en XOF via une couche `PaymentProvider` ; fournisseur `mock` (simulé) dans le MVP.
+7. Paiement en XOF via une couche `PaymentProvider` : **SasPay, mobile money uniquement** (MTN, Moov, Celtiis ; décision du 07/12/2026) ; `mock` (simulé) pour les tests.
 8. Les pronostics sont résolus automatiquement après le match (`won` / `lost` / `void`) ; taux de réussite public.
 9. Back-office complet (13 pages admin), journal d'audit de toutes les actions sensibles.
 10. Web uniquement (mobile d'abord), interface en français ; Android/iOS plus tard sur le même backend.
@@ -77,6 +77,8 @@
 - Tests d'intégration `tests/credits/` : `npm run test:credits` (mêmes variables que `test:security`, projet DEV uniquement ; lancés en CI).
 
 ## Recharge (phase 8)
+
+- **07/12/2026 : SasPay est le SEUL moyen de paiement, en mobile money uniquement** (pas de carte, pas d'autre prestataire ; FedaPay / KkiaPay retirés). Softpay sur `mtn_bj` / `moov_bj` / `celtiis_bj`, `Idempotency-Key` = recharge, frais ADD_ON payés par le client, activation seulement après `GET /payments/{id}/verify/` = `SUCCESS`. Règles : `AGENTS.md` § SasPay ; détails : `lib/payments/README.md` § SasPay. Migrations `20261202120000_saspay_provider.sql` puis `20261207090000_saspay_only.sql`.
 
 - `lib/payments/` : interface `PaymentProvider` (`types.ts`), registre (`index.ts`, `PAYMENT_PROVIDER`), fournisseur `mock` (HMAC, secret `PAYMENT_MOCK_SECRET` ou dérivé de `CRON_SECRET`), traitement commun des webhooks (`webhook.ts`). Ajouter un fournisseur : [lib/payments/README.md](lib/payments/README.md).
 - SQL : `create_topup` (utilisateur, montants lus en base) et `apply_topup` (`service_role` uniquement, idempotent). Seul un webhook **vérifié** crédite, jamais l'URL de retour.

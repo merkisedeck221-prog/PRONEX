@@ -74,8 +74,7 @@ function validForm(): FormData {
     code: "BTTS",
     job: "settle-predictions",
     label_mock: "Paiement de test",
-    label_fedapay: "Mobile Money",
-    label_kkiapay: "Mobile Money",
+    label_saspay: "Mobile Money",
   };
   for (const [k, v] of Object.entries(values)) form.set(k, v);
   return form;

@@ -20,8 +20,6 @@ import { PAYMENT_PROVIDER_NAMES, PaymentConfigError, type PaymentProvider, type 
 const PROVIDERS: Partial<Record<PaymentProviderName, PaymentProvider>> = {
   mock: mockProvider,
   saspay: saspayProvider,
-  // fedapay: fedapayProvider,  (à venir)
-  // kkiapay: kkiapayProvider,  (à venir)
 };
 
 export function paymentEnvironment(): PaymentEnvironment {

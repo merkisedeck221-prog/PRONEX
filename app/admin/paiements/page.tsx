@@ -25,8 +25,7 @@ export const metadata: Metadata = { title: "Moyens de paiement · Administration
 
 const DEFAULT_LABELS: Record<string, string> = {
   mock: "Paiement de test",
-  fedapay: "Mobile Money (FedaPay)",
-  kkiapay: "Mobile Money (KkiaPay)",
+  saspay: "Mobile Money (SasPay)",
 };
 
 function configuredProvider(): string | null {

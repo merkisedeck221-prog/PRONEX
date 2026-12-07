@@ -5,18 +5,18 @@ import {
   SASPAY_LIVE_URL,
   SASPAY_SIGNATURE_HEADER,
   SASPAY_TIMESTAMP_HEADER,
-  checkoutListSchema,
-  checkoutSessionSchema,
-  checkoutStatusSchema,
   decimalToXof,
+  normalizeBeninPhone,
+  paymentStatus,
   paymentVerifySchema,
-  sessionPaymentStatus,
+  softpayResponseSchema,
   unwrapSaspay,
   verifySaspaySignature,
   webhookEnvelopeSchema,
   xofToDecimal,
 } from "./saspay-api";
 import {
+  MOBILE_MONEY_NETWORKS,
   PaymentConfigError,
   WebhookIgnoredError,
   WebhookVerificationError,
@@ -28,13 +28,16 @@ import {
 } from "./types";
 
 /**
- * SasPay : page de paiement hébergée (mobile money MTN / Moov / Celtiis, carte).
- * - Frais payés par le CLIENT (décision du porteur, 01/12/2026) : fee_charge_mode = ADD_ON.
- * - Seul un webhook dont la signature ET l'âge sont valides est traité ; la
- *   transaction est alors relue chez SasPay avec la clé secrète (statut, montant,
- *   devise) et sa session retrouvée : rien n'est cru sur parole.
- * - Un échec n'est jamais appliqué automatiquement : sur la page SasPay le client
- *   peut réessayer, et un « payé après échec » ne serait plus crédité.
+ * SasPay — SEUL moyen de paiement réel de PRONEX, en MOBILE MONEY uniquement
+ * (décision du porteur, 07/12/2026 ; règles : AGENTS.md et skill saspay-integration).
+ * - Paiement direct « softpay » sur MTN MoMo, Moov Money ou Celtiis Cash (Bénin) :
+ *   aucune page multi-moyens, donc aucune carte bancaire.
+ * - Idempotency-Key = identifiant de la recharge : un nouvel essai réseau ne pousse
+ *   jamais une seconde demande sur le téléphone du client.
+ * - Frais payés par le CLIENT : fee_charge_mode = ADD_ON (décision du 01/12/2026).
+ * - Le pack n'est activé QUE si GET /payments/{id}/verify/ renvoie SUCCESS, après un
+ *   webhook dont l'âge (≤ 300 s) et la signature (corps brut) sont valides, puis par
+ *   apply_payment (anti-rejeu, montant et devise comparés au prix en base).
  * Documentation : https://docs.saspay.me (spécification OpenAPI faisant foi).
  */
 
@@ -46,28 +49,44 @@ function config(): SaspayConfig {
   return { apiKey: env.SASPAY_API_KEY, webhookSecret: env.SASPAY_WEBHOOK_SECRET ?? null, baseUrl: env.SASPAY_API_URL };
 }
 
-const TIMEOUT_MS = 15_000;
+const TIMEOUT_MS = 20_000;
 
-async function call(path: string, init: { method?: "GET" | "POST"; body?: unknown } = {}): Promise<unknown> {
+/** Erreur d'appel SasPay : code HTTP et code d'erreur seulement (jamais la clé ni le corps complet). */
+export class SaspayApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = "SaspayApiError";
+  }
+}
+
+async function call(path: string, init: { method?: "GET" | "POST"; body?: unknown; idempotencyKey?: string } = {}): Promise<unknown> {
   const { apiKey, baseUrl } = config();
   const response = await fetch(`${baseUrl}${path}`, {
     method: init.method ?? "GET",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", Accept: "application/json" },
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...(init.idempotencyKey ? { "Idempotency-Key": init.idempotencyKey } : {}),
+    },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     cache: "no-store",
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const text = await response.text();
   if (!response.ok) {
-    // Jamais la clé ni le corps complet dans les journaux : code HTTP et code d'erreur seulement.
     let code = "";
     try {
-      const json = JSON.parse(text) as { error?: { code?: string }; code?: string };
+      const json = JSON.parse(text) as { error?: { code?: string }; code?: unknown };
       code = json.error?.code ?? (typeof json.code === "string" ? json.code : "");
     } catch {
       /* corps non JSON */
     }
-    throw new Error(`SasPay ${init.method ?? "GET"} ${path.split("?")[0]} : HTTP ${response.status}${code ? ` (${code})` : ""}`);
+    throw new SaspayApiError(response.status, code, `SasPay ${init.method ?? "GET"} ${path.split("?")[0]} : HTTP ${response.status}${code ? ` (${code})` : ""}`);
   }
   return unwrapSaspay(text ? JSON.parse(text) : null);
 }
@@ -78,23 +97,29 @@ function appOrigin(): string {
   return origin.replace(/\/$/, "");
 }
 
-/** Statut d'une session, revérifié par SasPay auprès de la passerelle. */
-async function sessionStatus(sessionId: string) {
-  const parsed = checkoutStatusSchema.safeParse(await call(`/checkout-sessions/${encodeURIComponent(sessionId)}/status/`));
-  if (!parsed.success) throw new Error("SasPay : statut de session illisible");
+/** Message français pour une erreur SasPay à la création du paiement (codes HTTP de la documentation). */
+export function saspayErrorMessage(error: unknown): string {
+  if (!(error instanceof SaspayApiError)) return "Le paiement mobile money n'a pas pu être lancé. Aucun montant n'a été débité. Réessayez.";
+  if (error.status === 429) return "Trop de demandes de paiement en ce moment. Patientez une minute puis réessayez.";
+  if (error.status === 422 && error.code === "invalid_method") return "Ce réseau mobile money est momentanément indisponible. Choisissez un autre réseau.";
+  if (error.status === 422 || error.status === 400) return "Paiement refusé : vérifiez votre numéro mobile money et le réseau choisi.";
+  if (error.status === 409) return "Un paiement est déjà en cours pour cette commande. Validez-le sur votre téléphone.";
+  // 401 / 403 : configuration (clé, compte) — jamais détaillé au client.
+  return "Le paiement mobile money est momentanément indisponible. Aucun montant n'a été débité.";
+}
+
+/** Statut d'un paiement relu chez SasPay (revérifié côté passerelle). */
+async function verify(paymentId: string) {
+  const parsed = paymentVerifySchema.safeParse(await call(`/payments/${encodeURIComponent(paymentId)}/verify/`));
+  if (!parsed.success) throw new Error("SasPay : vérification du paiement illisible");
   return parsed.data;
 }
 
-/** Session de checkout qui a produit une transaction (parmi les plus récentes). */
-async function findSessionOfTransaction(transactionId: string): Promise<string | null> {
-  for (const status of ["PAID", ""]) {
-    const query = new URLSearchParams({ page_size: "100", ...(status ? { status } : {}) });
-    const parsed = checkoutListSchema.safeParse(await call(`/checkout-sessions/?${query}`));
-    if (!parsed.success) throw new Error("SasPay : liste des sessions illisible");
-    const match = parsed.data.results.find((s) => s.transaction === transactionId);
-    if (match) return match.id;
-  }
-  return null;
+function splitName(displayName: string): { first: string; last: string } {
+  const parts = displayName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return { first: "Client", last: "PRONEX" };
+  if (parts.length === 1) return { first: parts[0].slice(0, 50), last: parts[0].slice(0, 50) };
+  return { first: parts[0].slice(0, 50), last: parts.slice(1).join(" ").slice(0, 50) };
 }
 
 export const saspayProvider: PaymentProvider = {
@@ -108,26 +133,40 @@ export const saspayProvider: PaymentProvider = {
   },
 
   async createCheckout(input: CreateCheckoutInput): Promise<CreateCheckoutResult> {
-    const returnUrl = `${appOrigin()}${input.returnUrl.startsWith("/") ? input.returnUrl : `/${input.returnUrl}`}`;
-    const created = checkoutSessionSchema.safeParse(
-      await call("/checkout-sessions/", {
+    const mm = input.mobileMoney;
+    if (!mm || !(MOBILE_MONEY_NETWORKS as readonly string[]).includes(mm.network)) {
+      throw new PaymentConfigError("Réseau mobile money manquant ou non accepté.");
+    }
+    const phone = normalizeBeninPhone(mm.phone);
+    if (!phone) throw new PaymentConfigError("Numéro mobile money béninois invalide.");
+    const name = splitName(input.user.displayName);
+    const created = softpayResponseSchema.safeParse(
+      await call("/payments/softpay/", {
         method: "POST",
+        idempotencyKey: input.topupId, // une clé par intention (la recharge), réutilisée à chaque nouvel essai
         body: {
           amount: xofToDecimal(input.amountXof),
           currency: "XOF",
           country: "BJ",
+          network: mm.network,
           description: input.description.slice(0, 200),
-          customer_email: input.user.email ?? `client-${input.user.id}@pronex.invalid`,
-          customer_name: input.user.displayName.slice(0, 100) || "Client PRONEX",
-          ...(input.user.phone ? { customer_phone: input.user.phone } : {}),
-          return_url: returnUrl,
+          customer: {
+            email: input.user.email ?? `client-${input.user.id}@pronex.invalid`,
+            first_name: name.first,
+            last_name: name.last,
+            phone,
+          },
           fee_charge_mode: "ADD_ON",
           metadata: { topup_id: input.topupId },
         },
       }),
     );
-    if (!created.success) throw new Error("SasPay : réponse de création de session illisible");
-    return { providerRef: created.data.id, redirectUrl: created.data.checkout_url };
+    if (!created.success) throw new Error("SasPay : réponse de paiement illisible");
+    const returnPath = input.returnUrl.startsWith("/") ? input.returnUrl : `/${input.returnUrl}`;
+    // checkout_url non vide : le réseau se règle sur une page de l'opérateur — rediriger, sinon rien n'a lieu.
+    // Vide : la demande est arrivée sur le téléphone ; la page de résultat suit la confirmation.
+    const redirectUrl = created.data.checkout_url ? created.data.checkout_url : `${appOrigin()}${returnPath}`;
+    return { providerRef: created.data.id, redirectUrl };
   },
 
   async handleWebhook(request: Request): Promise<WebhookResult> {
@@ -149,32 +188,27 @@ export const saspayProvider: PaymentProvider = {
     }
     const envelope = webhookEnvelopeSchema.safeParse(json);
     if (!envelope.success) throw new WebhookVerificationError("Notification SasPay mal formée");
-    // Seul un encaissement réussi crédite. Les échecs et les autres événements sont ignorés :
-    // le client peut réessayer sur la page SasPay, et la recharge reste « en attente ».
-    if (envelope.data.event !== "transaction.success") throw new WebhookIgnoredError(`Événement ${envelope.data.event} ignoré`);
-    const transactionId = envelope.data.data.id;
-    if (!transactionId) throw new WebhookVerificationError("Identifiant de transaction absent");
+    const event = envelope.data.event;
+    if (event !== "transaction.success" && event !== "transaction.failed") throw new WebhookIgnoredError(`Événement ${event} ignoré`);
+    const paymentId = envelope.data.data.id;
+    if (!paymentId) throw new WebhookVerificationError("Identifiant de paiement absent");
 
-    // Relecture chez SasPay (clé secrète) : statut, montant demandé, devise.
-    const verified = paymentVerifySchema.safeParse(await call(`/payments/${encodeURIComponent(transactionId)}/verify/`));
-    if (!verified.success) throw new Error("SasPay : vérification de la transaction illisible");
-    if (verified.data.status !== "SUCCESS") throw new WebhookIgnoredError(`Transaction ${verified.data.status}`);
-
-    const sessionId = await findSessionOfTransaction(verified.data.id);
-    if (!sessionId) throw new WebhookIgnoredError("Transaction sans session de checkout PRONEX");
-
+    // Le contenu du webhook n'est jamais cru : statut, montant et devise relus chez SasPay.
+    const verified = await verify(paymentId);
+    const status = paymentStatus(verified.status);
+    if (status === "pending") throw new WebhookIgnoredError(`Paiement ${verified.status}`);
     return {
-      providerRef: sessionId,
-      status: "succeeded",
-      eventId: `transaction.success:${verified.data.id}`,
+      providerRef: verified.id, // = topups.provider_ref (identifiant du paiement softpay)
+      status,
+      eventId: `${event}:${verified.id}`,
       // Prix demandé (= prix de l'offre) ; les frais ADD_ON sont payés en plus par le client.
-      amountXof: decimalToXof(verified.data.requested_amount ?? verified.data.net_amount),
-      currency: verified.data.currency ?? null,
+      amountXof: decimalToXof(verified.requested_amount ?? verified.net_amount),
+      currency: verified.currency ?? null,
     };
   },
 
-  /** Revérification avant tout crédit (processPaymentWebhook). */
+  /** Revérification avant tout crédit (processPaymentWebhook) : SUCCESS seulement. */
   async getStatus(providerRef: string): Promise<PaymentStatus> {
-    return sessionPaymentStatus(await sessionStatus(providerRef));
+    return paymentStatus((await verify(providerRef)).status);
   },
 };

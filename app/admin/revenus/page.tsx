@@ -11,7 +11,7 @@ import { formatXof } from "@/lib/utils/format";
 
 export const metadata: Metadata = { title: "Revenus · Administration" };
 
-const PROVIDER_LABELS: Record<string, string> = { mock: "Paiement de test", fedapay: "FedaPay", kkiapay: "KkiaPay" };
+const PROVIDER_LABELS: Record<string, string> = { mock: "Paiement de test", saspay: "Mobile Money (SasPay)", fedapay: "FedaPay", kkiapay: "KkiaPay" };
 
 function SimpleTable({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">Aucune donnée sur la période.</p>;

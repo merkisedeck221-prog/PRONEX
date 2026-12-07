@@ -8,7 +8,9 @@ import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { PLAN_LABELS } from "./levels";
-import { startSubscriptionResultSchema, startSubscriptionSchema, subscriptionErrorMessage } from "./schemas";
+import { saspayErrorMessage } from "@/lib/payments/saspay";
+import type { MobileMoneyNetwork } from "@/lib/payments/types";
+import { mobileMoneySchema, startSubscriptionResultSchema, startSubscriptionSchema, subscriptionErrorMessage } from "./schemas";
 
 export type StartSubscriptionState = { error?: string } | null;
 
@@ -37,6 +39,13 @@ export async function startSubscriptionAction(_prev: StartSubscriptionState, for
   }
   // Audit C1 : le paiement simulé (sans argent réel) est réservé aux administrateurs en production.
   if (provider.name === "mock" && !isMockPaymentAllowedFor(user.profile.role)) return { error: PAYMENT_SOON_MESSAGE };
+  // Mobile money (SasPay) : réseau et numéro validés AVANT de créer la commande.
+  let mobileMoney: { network: MobileMoneyNetwork; phone: string } | undefined;
+  if (provider.name === "saspay") {
+    const mm = mobileMoneySchema.safeParse({ network: formData.get("network"), phone: formData.get("phone") });
+    if (!mm.success) return { error: mm.error.issues[0]?.message ?? "Réseau ou numéro invalide." };
+    mobileMoney = mm.data;
+  }
 
   const limit = await enforceRateLimit([["subscription_start_user", user.id]]);
   if (!limit.allowed) return { error: limit.message };
@@ -51,13 +60,21 @@ export async function startSubscriptionAction(_prev: StartSubscriptionState, for
   if (!created.data.ok) return { error: subscriptionErrorMessage(created.data.code) };
   const order = created.data;
 
-  const checkout = await provider.createCheckout({
-    topupId: order.topup_id,
-    amountXof: order.amount_xof,
-    user: { id: user.id, email: user.email || null, displayName: user.profile.display_name, phone: user.profile.phone },
-    returnUrl: `/recharger/resultat?topup=${order.topup_id}&next=${encodeURIComponent(next)}`,
-    description: `Abonnement ${PLAN_LABELS[order.plan_code]} PRONEX IA (${order.duration_days} jours)`,
-  });
+  let checkout;
+  try {
+    checkout = await provider.createCheckout({
+      topupId: order.topup_id,
+      amountXof: order.amount_xof,
+      user: { id: user.id, email: user.email || null, displayName: user.profile.display_name, phone: user.profile.phone },
+      returnUrl: `/recharger/resultat?topup=${order.topup_id}&next=${encodeURIComponent(next)}`,
+      description: `${order.plan_code === "UNLIMITED" ? "Abonnement" : "Pack"} ${PLAN_LABELS[order.plan_code]} PRONEX IA`,
+      mobileMoney,
+    });
+  } catch (error) {
+    console.error("[subscriptions] paiement :", (error as Error).message);
+    // La commande reste « en attente » sans paiement : elle expire seule, rien n'est débité.
+    return { error: provider.name === "saspay" ? saspayErrorMessage(error) : subscriptionErrorMessage(undefined) };
+  }
 
   // Référence du fournisseur : écriture serveur, une seule fois (déclencheur protect_topup).
   const { error: refError } = await createAdminClient()

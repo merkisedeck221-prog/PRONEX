@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { MOBILE_MONEY_NETWORKS } from "@/lib/payments/types";
+import { normalizeBeninPhone } from "@/lib/payments/mobile-money";
 import { AI_LEVELS, CATEGORIES, PLAN_CODES } from "./levels";
 
 /** Réponses des fonctions SQL d'abonnement, validées avant usage. */
@@ -9,6 +11,22 @@ export const categorySchema = z.enum(CATEGORIES);
 
 /** Entrée de l'achat : UNIQUEMENT la formule choisie. Le prix est lu en base. */
 export const startSubscriptionSchema = z.object({ planCode: planCodeSchema });
+
+/** Paiement mobile money (SasPay) : réseau du Bénin et numéro du payeur, normalisé en +229XXXXXXXXXX. */
+export const mobileMoneySchema = z.object({
+  network: z.enum(MOBILE_MONEY_NETWORKS, { error: "Choisissez votre réseau : MTN, Moov ou Celtiis." }),
+  phone: z
+    .string({ error: "Indiquez votre numéro mobile money." })
+    .trim()
+    .transform((value, ctx) => {
+      const phone = normalizeBeninPhone(value);
+      if (!phone) {
+        ctx.addIssue({ code: "custom", message: "Numéro béninois attendu : 10 chiffres commençant par 01 (ex. 01 97 00 00 00)." });
+        return z.NEVER;
+      }
+      return phone;
+    }),
+});
 
 export const planSchema = z.object({
   code: planCodeSchema,

@@ -1,10 +1,21 @@
 /**
  * Couche de paiement (RG-F6-2) : le reste de l'application ne connaît que
- * cette interface. Brancher FedaPay ou KkiaPay = ajouter une implémentation
- * (voir README.md), sans toucher aux pages ni aux fonctions SQL.
+ * cette interface. Décision du porteur (07/12/2026) : PRONEX encaisse
+ * UNIQUEMENT par SasPay, en mobile money (pas de carte, pas d'autre
+ * prestataire). « mock » reste le paiement SIMULÉ des tests et des
+ * prévisualisations (refusé en production dès que SasPay est configuré).
  */
 
-export const PAYMENT_PROVIDER_NAMES = ["mock", "fedapay", "kkiapay", "saspay"] as const;
+export const PAYMENT_PROVIDER_NAMES = ["mock", "saspay"] as const;
+
+/** Réseaux mobile money acceptés (Bénin, référentiel SasPay). Aucune carte bancaire. */
+export const MOBILE_MONEY_NETWORKS = ["mtn_bj", "moov_bj", "celtiis_bj"] as const;
+export type MobileMoneyNetwork = (typeof MOBILE_MONEY_NETWORKS)[number];
+export const MOBILE_MONEY_LABELS: Record<MobileMoneyNetwork, string> = {
+  mtn_bj: "MTN MoMo",
+  moov_bj: "Moov Money",
+  celtiis_bj: "Celtiis Cash",
+};
 export type PaymentProviderName = (typeof PAYMENT_PROVIDER_NAMES)[number];
 
 /** Statut final d'un paiement, tel que transmis à apply_topup(). */
@@ -28,10 +39,12 @@ export type CreateCheckoutInput = {
   returnUrl: string;
   /** Libellé affiché par le fournisseur (« Pack Basic : 25 crédits »). */
   description: string;
+  /** Mobile money : réseau et numéro du payeur (saisis par le client, validés côté serveur). */
+  mobileMoney?: { network: MobileMoneyNetwork; phone: string };
 };
 
 export type CreateCheckoutResult = {
-  /** URL (interne ou externe) de la page de paiement. */
+  /** URL (interne ou externe) où envoyer le client : page de paiement ou page de suivi. */
   redirectUrl: string;
   /** Référence unique du paiement chez le fournisseur (topups.provider_ref). */
   providerRef: string;

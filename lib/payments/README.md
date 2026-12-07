@@ -75,24 +75,27 @@ Avant d'ouvrir un vrai fournisseur au public :
 4. Passer `PAYMENT_PROVIDER=<fournisseur>` : le paiement simulé est alors refusé en production.
 5. Remboursements / contestations côté fournisseur : les traiter par `admin_reverse_transaction` ou `admin_adjust_balance` (journalisés), jamais par une modification directe.
 
-## SasPay (`saspay.ts`, 01/12/2026)
+## SasPay (`saspay.ts`) — SEUL moyen de paiement, mobile money uniquement
 
-Fournisseur choisi par le porteur : mobile money (Bénin : MTN MoMo, Moov Money, Celtiis Cash) et carte, en XOF.
-Documentation : https://docs.saspay.me (OpenAPI faisant foi) ; règles d'intégration : skill `.claude/skills/saspay-integration/`.
+Décisions du porteur : SasPay retenu (01/12/2026), frais payés par le client (ADD_ON) ; **07/12/2026 : uniquement
+SasPay, uniquement le mobile money** (ni carte, ni autre prestataire ; FedaPay / KkiaPay retirés du code et de la base).
+Règles : `AGENTS.md` § SasPay et skill `.claude/skills/saspay-integration/`. Documentation : https://docs.saspay.me (OpenAPI faisant foi).
 
-- **Création** : `POST /checkout-sessions/` (page hébergée) avec le montant LU EN BASE (`"2000.00"`, jamais de flottant),
-  `currency: XOF`, `country: BJ`, `fee_charge_mode: ADD_ON` (**frais payés par le client**, décision du porteur),
-  `return_url` absolue vers `/recharger/resultat`, `metadata.topup_id`. `topups.provider_ref` = identifiant de la session.
-  ⚠ Dans le tableau de bord SasPay, activer « Autoriser le choix du mode de frais par l'API » (`ALLOW_CLIENT_OVERRIDE`),
-  sinon ADD_ON est ignoré.
-- **Webhook** `POST /api/payments/webhook/saspay` : âge ≤ 5 min puis HMAC SHA-256 de `${X-Webhook-Timestamp}.${corps brut}`
-  (`X-Webhook-Signature`, temps constant). Seul `transaction.success` est traité : la transaction est relue par
-  `GET /payments/{id}/verify/` (statut `SUCCESS`, `requested_amount`, devise), sa session retrouvée par
-  `GET /checkout-sessions/`, puis `getStatus` revérifie la session (`PAID` + `SUCCESS`) avant `apply_payment`.
-  Les échecs, créations, tests et retraits sont **ignorés** (200) : le client peut réessayer sur la page SasPay, et un
-  « payé après échec » ne serait plus crédité automatiquement.
-- **Montant comparé** : `requested_amount` (le prix de l'offre) ; les frais ADD_ON sont payés en plus par le client.
+- **Paiement** : `POST /payments/softpay/` (demande poussée sur le téléphone), réseaux du Bénin `mtn_bj`, `moov_bj`,
+  `celtiis_bj` seulement (`MOBILE_MONEY_NETWORKS`) : aucune page multi-moyens, donc aucune carte. Le client choisit son
+  réseau et son numéro sur `/recharger` (validé côté serveur : 10 chiffres béninois 01…, normalisé `+229…`).
+  Montant LU EN BASE (`"2000.00"`), `currency: XOF`, `country: BJ`, `fee_charge_mode: ADD_ON`, **`Idempotency-Key` =
+  identifiant de la recharge** (un nouvel essai réseau ne pousse jamais une seconde demande). `topups.provider_ref` =
+  identifiant du paiement SasPay. `checkout_url` non vide → redirection vers cette page, sinon page de résultat (attente
+  de validation sur le téléphone, rafraîchie 3 min).
+- **Webhook** `POST /api/payments/webhook/saspay` : âge ≤ 300 s puis HMAC SHA-256 de `${X-Webhook-Timestamp}.${corps brut}`
+  (temps constant). `transaction.success` / `transaction.failed` : le paiement est relu par `GET /payments/{id}/verify/`
+  (statut, `requested_amount`, devise) — le contenu du webhook n'est jamais cru ; `getStatus` revérifie `SUCCESS` avant
+  `apply_payment`. Autres événements ignorés (200). Un « payé après échec » n'est jamais crédité automatiquement.
+- **Erreurs** : 401 / 403 / 404 / 409 / 422 / 429 traduites en messages français (`saspayErrorMessage`), jamais de clé
+  ni de corps complet dans les journaux ; 429 : le client est invité à patienter (aucune boucle de relance).
+- ⚠ Tableau de bord SasPay : activer « Autoriser le choix du mode de frais par l'API », sinon ADD_ON est ignoré.
 - **Variables** : `PAYMENT_PROVIDER=saspay`, `SASPAY_API_KEY`, `SASPAY_WEBHOOK_SECRET`, `SASPAY_API_URL` (sandbox par
-  défaut ; le préfixe `sk_test_` ne protège PAS : seule l'URL décide sandbox / argent réel).
-- **Tests** : `saspay.test.ts` (API simulée). Essais réels en sandbox (numéros magiques : dernier chiffre 0 = succès,
-  1 = échec, 2 = solde insuffisant, 9 = en attente) avant le passage en argent réel avec un petit montant.
+  défaut ; argent réel uniquement avec `https://api.saspay.me/api/v1` — le préfixe `sk_test_` ne protège pas).
+- **Tests** : `saspay.test.ts` (API simulée). Sandbox : dernier chiffre du numéro 0 = succès, 1 = échec, 2 = solde
+  insuffisant, 9 = en attente. Non vérifié en réel tant qu'aucune clé n'est fournie.
