@@ -93,7 +93,16 @@ export default async function TopupResultPage({ searchParams }: PageProps<"/rech
           ) : topup.status === "cancelled" ? (
             <p>Vous avez annulé le paiement. {isSubscription ? (isPack ? "Aucun pack n'a été activé." : "Aucun abonnement n'a été activé.") : "Aucun crédit n'a été ajouté."}</p>
           ) : (
-            <AutoRefresh />
+            topup.provider === "saspay" ? (
+              <>
+                <p className="font-medium">
+                  Une demande de paiement a été envoyée sur votre téléphone. Validez-la avec votre code secret Mobile Money.
+                </p>
+                <AutoRefresh intervalMs={4000} maxMs={180_000} />
+              </>
+            ) : (
+              <AutoRefresh />
+            )
           )}
           {!isSubscription ? (
             <p>

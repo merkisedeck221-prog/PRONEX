@@ -15,6 +15,7 @@ export const metadata: Metadata = { title: "Reçu de paiement · PRONEX" };
 
 const PROVIDER_LABELS: Record<string, string> = {
   mock: "Paiement simulé (test)",
+  saspay: "Mobile Money (SasPay)",
   fedapay: "FedaPay",
   kkiapay: "KkiaPay",
 };

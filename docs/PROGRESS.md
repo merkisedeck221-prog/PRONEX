@@ -1359,3 +1359,10 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - Fournisseur `saspay` : `lib/payments/saspay.ts` (checkout hébergé, frais ADD_ON payés par le client, webhook signé + âge ≤ 5 min, transaction relue chez SasPay, session revérifiée avant `apply_payment`), fonctions pures `saspay-api.ts`, tests `saspay.test.ts` (API simulée, 13 cas). Détails : `lib/payments/README.md` § SasPay.
 - Migration `20261202120000_saspay_provider.sql` (ajout de `saspay` aux listes de fournisseurs) : appliquée et testée sur la base de test (paiement 2 000 F → pack Starter 18 crédits, rejeu ignoré, montant faux refusé) ; essai annulé concluant en production ; **à appliquer en production après la fusion**.
 - **Non testé en réel** : aucun appel au vrai sandbox SasPay (clé de test non fournie). Activation : variables Vercel `PAYMENT_PROVIDER=saspay`, `SASPAY_API_KEY`, `SASPAY_WEBHOOK_SECRET` (`SASPAY_API_URL` = sandbox par défaut), webhook SasPay `https://pronex.vercel.app/api/payments/webhook/saspay` (événement `transaction.success`), option « Autoriser le choix du mode de frais par l'API » activée chez SasPay.
+
+## SasPay seul moyen de paiement, mobile money uniquement (07/12/2026)
+
+- Décision du porteur : « uniquement SasPay, uniquement le mobile money » (ni carte, ni PayPal, ni autre prestataire).
+- Code : paiement direct softpay (MTN MoMo, Moov Money, Celtiis Cash) au lieu de la page hébergée multi-moyens ; choix du réseau et du numéro sur `/recharger` ; `Idempotency-Key` ; messages d'erreur français ; FedaPay / KkiaPay retirés (types, variables, administration). Tests : `lib/payments/saspay.test.ts`.
+- Migration `20261207090000_saspay_only.sql` (fournisseurs acceptés en base : `mock`, `saspay`) : appliquée et testée sur la base de test (FedaPay / KkiaPay refusés, échec puis succès non crédité). **Production : à appliquer après `20261202120000_saspay_provider.sql`, avec l'accord du porteur** (mise à jour refusée le 07/12/2026, à redemander).
+- Non vérifié en réel : aucune clé SasPay fournie.

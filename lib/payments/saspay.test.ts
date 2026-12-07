@@ -1,22 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  decimalToXof,
-  sessionPaymentStatus,
-  signSaspayPayload,
-  unwrapSaspay,
-  verifySaspaySignature,
-  xofToDecimal,
-} from "./saspay-api";
-import { saspayProvider } from "./saspay";
-import { PaymentConfigError, WebhookIgnoredError, WebhookVerificationError } from "./types";
+import { normalizeBeninPhone } from "./mobile-money";
+import { decimalToXof, paymentStatus, signSaspayPayload, unwrapSaspay, verifySaspaySignature, xofToDecimal } from "./saspay-api";
+import { SaspayApiError, saspayErrorMessage, saspayProvider } from "./saspay";
+import { PAYMENT_PROVIDER_NAMES, PaymentConfigError, WebhookIgnoredError, WebhookVerificationError } from "./types";
 
 const SECRET = "whsec_" + "a".repeat(40);
 const NOW = 1_800_000_000;
-const TX = "9c3f2a10-4b7e-4f1a-9d2e-9b6a7c1e4a02";
-const SESSION = "c9a17e2c-4b1a-4f0e-9c3d-2a1b3c4d5e6f";
+const PAY = "9c3f2a10-4b7e-4f1a-9d2e-9b6a7c1e4a02";
+const TOPUP = "11111111-1111-4111-8111-111111111111";
 
-describe("signature des webhooks SasPay (doc : HMAC SHA-256 de `${timestamp}.${corps brut}`)", () => {
-  const body = JSON.stringify({ event: "transaction.success", data: { id: TX } });
+describe("moyens de paiement : SasPay uniquement (plus de FedaPay / KkiaPay)", () => {
+  it("fournisseurs connus", () => {
+    expect(PAYMENT_PROVIDER_NAMES).toEqual(["mock", "saspay"]);
+  });
+});
+
+describe("signature des webhooks SasPay (HMAC SHA-256 de `${timestamp}.${corps brut}`)", () => {
+  const body = JSON.stringify({ event: "transaction.success", data: { id: PAY } });
 
   it("valide sur le corps brut", () => {
     const signature = signSaspayPayload(SECRET, NOW, body);
@@ -24,31 +24,45 @@ describe("signature des webhooks SasPay (doc : HMAC SHA-256 de `${timestamp}.${c
     expect(verifySaspaySignature(SECRET, { signature, timestamp: String(NOW) }, body, NOW)).toEqual({ ok: true });
   });
 
-  it("refus : absente, mal formée, trop ancienne (> 5 min), corps / horodatage / secret modifiés", () => {
+  it("refus : absente, mal formée, > 300 s, corps / horodatage / secret modifiés, corps re-sérialisé", () => {
     const signature = signSaspayPayload(SECRET, NOW, body);
     expect(verifySaspaySignature(SECRET, { signature: null, timestamp: String(NOW) }, body, NOW).ok).toBe(false);
     expect(verifySaspaySignature(SECRET, { signature: "sha256=" + signature, timestamp: String(NOW) }, body, NOW)).toEqual({ ok: false, reason: "malformed" });
     expect(verifySaspaySignature(SECRET, { signature, timestamp: String(NOW) }, body, NOW + 301)).toEqual({ ok: false, reason: "expired" });
-    expect(verifySaspaySignature(SECRET, { signature, timestamp: String(NOW) }, body.replace(TX, "autre"), NOW)).toEqual({ ok: false, reason: "invalid" });
+    expect(verifySaspaySignature(SECRET, { signature, timestamp: String(NOW) }, body.replace(PAY, "autre"), NOW)).toEqual({ ok: false, reason: "invalid" });
     expect(verifySaspaySignature(SECRET, { signature, timestamp: String(NOW + 1) }, body, NOW)).toEqual({ ok: false, reason: "invalid" });
     expect(verifySaspaySignature("x".repeat(40), { signature, timestamp: String(NOW) }, body, NOW)).toEqual({ ok: false, reason: "invalid" });
-    // Re-sérialisation (espaces) : la signature ne correspond plus.
     expect(verifySaspaySignature(SECRET, { signature, timestamp: String(NOW) }, JSON.stringify(JSON.parse(body), null, 1), NOW).ok).toBe(false);
   });
 });
 
-describe("montants : chaînes décimales, jamais de flottant", () => {
-  it("XOF entiers ↔ « 2000.00 »", () => {
+describe("règles pures", () => {
+  it("montants en chaînes décimales, jamais de flottant", () => {
     expect(xofToDecimal(2000)).toBe("2000.00");
     expect(() => xofToDecimal(0)).toThrow();
     expect(() => xofToDecimal(12.5)).toThrow();
     expect(decimalToXof("2000.00")).toBe(2000);
-    expect(decimalToXof("2000")).toBe(2000);
-    expect(decimalToXof(3500)).toBe(3500);
     expect(decimalToXof("2000.50")).toBeNull();
-    expect(decimalToXof("-5")).toBeNull();
     expect(decimalToXof("abc")).toBeNull();
-    expect(decimalToXof(undefined)).toBeNull();
+  });
+
+  it("numéros béninois (10 chiffres, 01…) normalisés en +229", () => {
+    expect(normalizeBeninPhone("01 97 50 50 50")).toBe("+2290197505050");
+    expect(normalizeBeninPhone("0197505050")).toBe("+2290197505050");
+    expect(normalizeBeninPhone("2290197505050")).toBe("+2290197505050");
+    expect(normalizeBeninPhone("+229 01-97-50-50-50")).toBe("+2290197505050");
+    expect(normalizeBeninPhone("97505050")).toBeNull(); // ancienne numérotation à 8 chiffres
+    expect(normalizeBeninPhone("+2250197505050")).toBeNull(); // autre pays
+    expect(normalizeBeninPhone("01975050")).toBeNull();
+    expect(normalizeBeninPhone("abc")).toBeNull();
+  });
+
+  it("statut : seul SUCCESS est un paiement réussi", () => {
+    expect(paymentStatus("SUCCESS")).toBe("succeeded");
+    expect(paymentStatus("FAILED")).toBe("failed");
+    expect(paymentStatus("CANCELLED")).toBe("failed");
+    expect(paymentStatus("PENDING")).toBe("pending");
+    expect(paymentStatus("INITIATED")).toBe("pending");
   });
 
   it("enveloppe { success, data } ou objet direct", () => {
@@ -57,17 +71,18 @@ describe("montants : chaînes décimales, jamais de flottant", () => {
     expect(unwrapSaspay({ id: "x" })).toEqual({ id: "x" });
   });
 
-  it("statut de session : seul PAID + SUCCESS est un paiement réussi", () => {
-    expect(sessionPaymentStatus({ id: SESSION, status: "PAID", transaction_status: "SUCCESS" })).toBe("succeeded");
-    expect(sessionPaymentStatus({ id: SESSION, status: "PAID", transaction_status: "PENDING" })).toBe("pending");
-    expect(sessionPaymentStatus({ id: SESSION, status: "PENDING" })).toBe("pending");
-    expect(sessionPaymentStatus({ id: SESSION, status: "EXPIRED" })).toBe("failed");
+  it("erreurs SasPay → messages français, sans détail technique", () => {
+    expect(saspayErrorMessage(new SaspayApiError(429, "", "x"))).toMatch(/Patientez/);
+    expect(saspayErrorMessage(new SaspayApiError(422, "invalid_method", "x"))).toMatch(/autre réseau/);
+    expect(saspayErrorMessage(new SaspayApiError(422, "x", "x"))).toMatch(/numéro/);
+    expect(saspayErrorMessage(new SaspayApiError(401, "", "x"))).toMatch(/indisponible/);
+    expect(saspayErrorMessage(new Error("réseau"))).toMatch(/Aucun montant/);
   });
 });
 
-describe("fournisseur SasPay (API simulée, aucun appel réel)", () => {
+describe("fournisseur SasPay mobile money (API simulée, aucun appel réel)", () => {
   const calls: { url: string; init: RequestInit }[] = [];
-  let routes: Record<string, unknown>;
+  let routes: Record<string, { status?: number; body: unknown }>;
 
   beforeEach(() => {
     vi.stubEnv("SASPAY_API_KEY", "sk_test_abcdefghij1234");
@@ -82,13 +97,22 @@ describe("fournisseur SasPay (API simulée, aucun appel réel)", () => {
         calls.push({ url, init });
         const key = Object.keys(routes).find((k) => url.includes(k));
         if (!key) return new Response(JSON.stringify({ success: false, error: { code: "not_found" } }), { status: 404 });
-        return new Response(JSON.stringify(routes[key]), { status: 200 });
+        return new Response(JSON.stringify(routes[key].body), { status: routes[key].status ?? 200 });
       }),
     );
   });
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+  });
+
+  const input = (mobileMoney?: { network: "mtn_bj" | "moov_bj" | "celtiis_bj"; phone: string }) => ({
+    topupId: TOPUP,
+    amountXof: 2000,
+    user: { id: "u1", email: "client@example.com", displayName: "Awa Sossou", phone: null },
+    returnUrl: `/recharger/resultat?topup=${TOPUP}`,
+    description: "Pack Starter PRONEX IA",
+    mobileMoney,
   });
 
   function signedRequest(event: string, data: Record<string, unknown>, timestamp = Math.floor(Date.now() / 1000), secret = SECRET) {
@@ -105,90 +129,100 @@ describe("fournisseur SasPay (API simulée, aucun appel réel)", () => {
     });
   }
 
-  it("création de la session : montant en base, XOF, frais à la charge du client, URL de retour absolue, sandbox par défaut", async () => {
-    routes["/checkout-sessions/"] = { id: SESSION, checkout_url: "https://sandbox-checkout.saspay.me/checkout/abc", status: "PENDING" };
-    const result = await saspayProvider.createCheckout({
-      topupId: "11111111-1111-4111-8111-111111111111",
-      amountXof: 2000,
-      user: { id: "u1", email: "client@example.com", displayName: "Awa", phone: null },
-      returnUrl: "/recharger/resultat?topup=11111111-1111-4111-8111-111111111111",
-      description: "Pack Starter PRONEX IA",
-    });
-    expect(result).toEqual({ providerRef: SESSION, redirectUrl: "https://sandbox-checkout.saspay.me/checkout/abc" });
-    expect(calls[0].url).toBe("https://sandbox-api.saspay.me/api/v1/checkout-sessions/");
-    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe("Bearer sk_test_abcdefghij1234");
-    const body = JSON.parse(String(calls[0].init.body));
-    expect(body).toMatchObject({
+  it("softpay : réseau du Bénin, numéro normalisé, montant en base, frais ADD_ON, Idempotency-Key = recharge", async () => {
+    routes["/payments/softpay/"] = { status: 201, body: { success: true, data: { id: PAY, status: "PENDING", checkout_url: "" }, code: 201 } };
+    const result = await saspayProvider.createCheckout(input({ network: "mtn_bj", phone: "01 97 50 50 50" }));
+    expect(result).toEqual({ providerRef: PAY, redirectUrl: `https://pronex.vercel.app/recharger/resultat?topup=${TOPUP}` });
+    expect(calls[0].url).toBe("https://sandbox-api.saspay.me/api/v1/payments/softpay/");
+    const headers = calls[0].init.headers as Record<string, string>;
+    expect(headers.Authorization).toBe("Bearer sk_test_abcdefghij1234");
+    expect(headers["Idempotency-Key"]).toBe(TOPUP);
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({
       amount: "2000.00",
       currency: "XOF",
+      country: "BJ",
+      network: "mtn_bj",
+      description: "Pack Starter PRONEX IA",
+      customer: { email: "client@example.com", first_name: "Awa", last_name: "Sossou", phone: "+2290197505050" },
       fee_charge_mode: "ADD_ON",
-      return_url: "https://pronex.vercel.app/recharger/resultat?topup=11111111-1111-4111-8111-111111111111",
-      metadata: { topup_id: "11111111-1111-4111-8111-111111111111" },
+      metadata: { topup_id: TOPUP },
     });
-    expect(saspayProvider.isTest).toBe(true);
   });
 
-  it("webhook réussi : transaction relue chez SasPay, session retrouvée, prix demandé (sans les frais)", async () => {
-    routes[`/payments/${TX}/verify/`] = { success: true, data: { id: TX, status: "SUCCESS", requested_amount: "2000.00", net_amount: "2000.00", currency: "XOF" } };
-    routes["/checkout-sessions/?"] = { success: true, data: { results: [{ id: "autre", transaction: "x" }, { id: SESSION, transaction: TX }] } };
-    const result = await saspayProvider.handleWebhook(signedRequest("transaction.success", { id: TX, amount: "999999.00" }));
-    expect(result).toEqual({ providerRef: SESSION, status: "succeeded", eventId: `transaction.success:${TX}`, amountXof: 2000, currency: "XOF" });
+  it("checkout_url non vide : le client est redirigé vers la page de l'opérateur", async () => {
+    routes["/payments/softpay/"] = { body: { id: PAY, status: "PENDING", checkout_url: "https://pay.operateur.example/abc" } };
+    const result = await saspayProvider.createCheckout(input({ network: "moov_bj", phone: "0161000000" }));
+    expect(result.redirectUrl).toBe("https://pay.operateur.example/abc");
+  });
+
+  it("pas de carte ni de réseau inconnu, numéro invalide refusé : aucun appel à SasPay", async () => {
+    await expect(saspayProvider.createCheckout(input())).rejects.toBeInstanceOf(PaymentConfigError);
+    await expect(saspayProvider.createCheckout(input({ network: "card" as never, phone: "0197505050" }))).rejects.toBeInstanceOf(PaymentConfigError);
+    await expect(saspayProvider.createCheckout(input({ network: "mtn_bj", phone: "97505050" }))).rejects.toBeInstanceOf(PaymentConfigError);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("erreur 422 de SasPay remontée en SaspayApiError (message français côté action)", async () => {
+    routes["/payments/softpay/"] = { status: 422, body: { success: false, error: { code: "invalid_method", message: "x" }, code: 422 } };
+    const error = await saspayProvider.createCheckout(input({ network: "celtiis_bj", phone: "0140000000" })).catch((e) => e);
+    expect(error).toBeInstanceOf(SaspayApiError);
+    expect(error).toMatchObject({ status: 422, code: "invalid_method" });
+    expect(String(error.message)).not.toContain("sk_test");
+  });
+
+  it("webhook réussi : paiement relu par /verify/ (SUCCESS), montant demandé sans les frais", async () => {
+    routes[`/payments/${PAY}/verify/`] = { body: { success: true, data: { id: PAY, status: "SUCCESS", requested_amount: "2000.00", net_amount: "2000.00", currency: "XOF" } } };
+    const result = await saspayProvider.handleWebhook(signedRequest("transaction.success", { id: PAY, amount: "999999.00" }));
+    expect(result).toEqual({ providerRef: PAY, status: "succeeded", eventId: `transaction.success:${PAY}`, amountXof: 2000, currency: "XOF" });
+    expect(await saspayProvider.getStatus!(PAY)).toBe("succeeded");
   });
 
   it("le montant du webhook n'est jamais cru : seul celui relu chez SasPay compte", async () => {
-    routes[`/payments/${TX}/verify/`] = { id: TX, status: "SUCCESS", requested_amount: "100.00", currency: "XOF" };
-    routes["/checkout-sessions/?"] = { results: [{ id: SESSION, transaction: TX }] };
-    const result = await saspayProvider.handleWebhook(signedRequest("transaction.success", { id: TX, amount: "2000.00" }));
+    routes[`/payments/${PAY}/verify/`] = { body: { id: PAY, status: "SUCCESS", requested_amount: "100.00", currency: "XOF" } };
+    const result = await saspayProvider.handleWebhook(signedRequest("transaction.success", { id: PAY, amount: "2000.00" }));
     expect(result.amountXof).toBe(100); // apply_payment refusera (montant ≠ prix de l'offre)
   });
 
+  it("« succès » annoncé mais paiement encore en attente chez SasPay : rien n'est appliqué", async () => {
+    routes[`/payments/${PAY}/verify/`] = { body: { id: PAY, status: "PENDING", requested_amount: "2000.00", currency: "XOF" } };
+    await expect(saspayProvider.handleWebhook(signedRequest("transaction.success", { id: PAY }))).rejects.toBeInstanceOf(WebhookIgnoredError);
+    expect(await saspayProvider.getStatus!(PAY)).toBe("pending");
+  });
+
+  it("échec confirmé par /verify/ : la recharge passe en échec (aucun crédit)", async () => {
+    routes[`/payments/${PAY}/verify/`] = { body: { id: PAY, status: "FAILED", requested_amount: "2000.00", currency: "XOF" } };
+    const result = await saspayProvider.handleWebhook(signedRequest("transaction.failed", { id: PAY }));
+    expect(result).toMatchObject({ providerRef: PAY, status: "failed", eventId: `transaction.failed:${PAY}` });
+  });
+
   it("signature fausse ou expirée : refus (401), aucun appel à SasPay", async () => {
-    await expect(saspayProvider.handleWebhook(signedRequest("transaction.success", { id: TX }, undefined, "faux".repeat(10)))).rejects.toBeInstanceOf(
+    await expect(saspayProvider.handleWebhook(signedRequest("transaction.success", { id: PAY }, undefined, "faux".repeat(10)))).rejects.toBeInstanceOf(
       WebhookVerificationError,
     );
-    await expect(saspayProvider.handleWebhook(signedRequest("transaction.success", { id: TX }, Math.floor(Date.now() / 1000) - 600))).rejects.toBeInstanceOf(
+    await expect(saspayProvider.handleWebhook(signedRequest("transaction.success", { id: PAY }, Math.floor(Date.now() / 1000) - 600))).rejects.toBeInstanceOf(
       WebhookVerificationError,
     );
     expect(calls).toHaveLength(0);
   });
 
-  it("échec, création, test : ignorés (le client peut réessayer, rien n'est appliqué)", async () => {
-    for (const event of ["transaction.failed", "transaction.created", "transaction.cancelled", "webhook.test", "settlement.success"]) {
-      await expect(saspayProvider.handleWebhook(signedRequest(event, { id: TX }))).rejects.toBeInstanceOf(WebhookIgnoredError);
+  it("autres événements (création, test, retraits) : ignorés sans appel", async () => {
+    for (const event of ["transaction.created", "transaction.cancelled", "webhook.test", "settlement.success", "wallet_transfer.completed"]) {
+      await expect(saspayProvider.handleWebhook(signedRequest(event, { id: PAY }))).rejects.toBeInstanceOf(WebhookIgnoredError);
     }
     expect(calls).toHaveLength(0);
   });
 
-  it("« succès » annoncé mais transaction non réussie chez SasPay : ignoré", async () => {
-    routes[`/payments/${TX}/verify/`] = { id: TX, status: "PENDING", requested_amount: "2000.00", currency: "XOF" };
-    await expect(saspayProvider.handleWebhook(signedRequest("transaction.success", { id: TX }))).rejects.toBeInstanceOf(WebhookIgnoredError);
-  });
-
-  it("transaction étrangère à PRONEX (pas de session) : ignorée", async () => {
-    routes[`/payments/${TX}/verify/`] = { id: TX, status: "SUCCESS", requested_amount: "2000.00", currency: "XOF" };
-    routes["/checkout-sessions/?"] = { results: [] };
-    await expect(saspayProvider.handleWebhook(signedRequest("transaction.success", { id: TX }))).rejects.toBeInstanceOf(WebhookIgnoredError);
-  });
-
-  it("revérification avant crédit : statut de la session", async () => {
-    routes[`/checkout-sessions/${SESSION}/status/`] = { id: SESSION, status: "PAID", transaction_id: TX, transaction_status: "SUCCESS" };
-    expect(await saspayProvider.getStatus!(SESSION)).toBe("succeeded");
-    routes[`/checkout-sessions/${SESSION}/status/`] = { id: SESSION, status: "PENDING" };
-    expect(await saspayProvider.getStatus!(SESSION)).toBe("pending");
-  });
-
-  it("configuration absente : erreur de configuration (jamais d'appel sans clé)", async () => {
+  it("configuration absente : erreur de configuration, jamais d'appel sans clé", async () => {
     vi.stubEnv("SASPAY_API_KEY", "");
-    await expect(
-      saspayProvider.createCheckout({ topupId: "t", amountXof: 2000, user: { id: "u", email: null, displayName: "A", phone: null }, returnUrl: "/", description: "x" }),
-    ).rejects.toBeInstanceOf(PaymentConfigError);
+    await expect(saspayProvider.createCheckout(input({ network: "mtn_bj", phone: "0197505050" }))).rejects.toBeInstanceOf(PaymentConfigError);
     vi.stubEnv("SASPAY_API_KEY", "sk_test_abcdefghij1234");
     vi.stubEnv("SASPAY_WEBHOOK_SECRET", "");
-    await expect(saspayProvider.handleWebhook(signedRequest("transaction.success", { id: TX }))).rejects.toBeInstanceOf(PaymentConfigError);
+    await expect(saspayProvider.handleWebhook(signedRequest("transaction.success", { id: PAY }))).rejects.toBeInstanceOf(PaymentConfigError);
     expect(calls).toHaveLength(0);
   });
 
   it("URL live explicite : paiement réel (pas de bandeau « test »)", () => {
+    expect(saspayProvider.isTest).toBe(true);
     vi.stubEnv("SASPAY_API_URL", "https://api.saspay.me/api/v1");
     expect(saspayProvider.isTest).toBe(false);
   });

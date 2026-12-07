@@ -159,6 +159,8 @@ export default async function AbonnementsPage({ searchParams }: PageProps<"/rech
                         label={plan.kind === "pack" ? `Acheter le pack ${PLAN_LABELS[plan.code]}` : `S'abonner à ${PLAN_LABELS[plan.code]}`}
                         disabled={maintenance || !provider}
                         featured={featured}
+                        mobileMoney={provider?.name === "saspay"}
+                        defaultPhone={user.profile.phone}
                       />
                     </div>
                   </article>
@@ -176,7 +178,7 @@ export default async function AbonnementsPage({ searchParams }: PageProps<"/rech
           <p>
             Abonnement Illimité : 30 jours, sans renouvellement automatique. Si vous en avez déjà un, le nouveau commence à sa date de fin.
           </p>
-          <p>Paiement confirmé par le prestataire avant toute activation. Les crédits d&apos;un pronostic de match annulé sont rendus.</p>
+          <p>Paiement uniquement par Mobile Money (MTN MoMo, Moov Money, Celtiis Cash) via SasPay, confirmé avant toute activation ; les frais Mobile Money sont à la charge du client. Les crédits d&apos;un pronostic de match annulé sont rendus.</p>
           {balance !== null && balance > 0 ? (
             <p>Vos {formatCredits(balance)} déjà acquis restent utilisables pour débloquer des pronostics.</p>
           ) : null}

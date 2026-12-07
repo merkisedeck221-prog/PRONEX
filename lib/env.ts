@@ -57,8 +57,9 @@ const serverSchema = z.object({
       )
       .pipe(z.array(z.email({ error: "liste d'e-mails séparés par des virgules" }))),
   ),
-  // mock = paiement simulé (MVP) ; saspay = SasPay (mobile money / carte) ; fedapay / kkiapay : non implémentés.
-  PAYMENT_PROVIDER: z.preprocess(blankToUndefined, z.enum(["mock", "fedapay", "kkiapay", "saspay"]).default("mock")),
+  // saspay = SasPay, mobile money uniquement (seul moyen de paiement réel, décision du 07/12/2026) ;
+  // mock = paiement simulé (tests, prévisualisations ; refusé en production quand saspay est configuré).
+  PAYMENT_PROVIDER: z.preprocess(blankToUndefined, z.enum(["mock", "saspay"]).default("mock")),
   // SasPay : clé secrète (sk_test_… / sk_live_…), secret de signature du webhook (affiché une fois
   // dans le tableau de bord), URL de l'API. La SANDBOX est la valeur par défaut : le passage en
   // argent réel exige SASPAY_API_URL=https://api.saspay.me/api/v1 (le préfixe de clé ne protège pas).

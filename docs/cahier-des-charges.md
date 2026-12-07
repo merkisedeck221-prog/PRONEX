@@ -305,6 +305,8 @@ Règles fixées :
 
 Analyse : `docs/ANALYSE-TARIFS-ABONNEMENTS.md`. Réalisation et tests : `docs/RAPPORT-ABONNEMENTS.md`.
 
+**Moyen de paiement (décision du porteur du 07/12/2026)** : **SasPay uniquement, en mobile money** (MTN MoMo, Moov Money, Celtiis Cash au Bénin) ; pas de carte bancaire, pas de PayPal, ni FedaPay / KkiaPay. Les frais SasPay sont payés par le client.
+
 ### Autres paramètres (`app_settings`)
 
 | Clé | Rôle | Valeur de départ |

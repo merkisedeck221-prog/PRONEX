@@ -54,9 +54,9 @@ describe("choix du fournisseur (RG-F6-3)", () => {
   });
 
   it("vrai fournisseur configuré : mock refusé en production, autorisé ailleurs", () => {
-    expect(isProviderAllowed("mock", { configured: "fedapay", production: true })).toBe(false);
-    expect(isProviderAllowed("mock", { configured: "fedapay", production: false })).toBe(true);
-    expect(isProviderAllowed("kkiapay", { configured: "fedapay", production: false })).toBe(false);
+    expect(isProviderAllowed("mock", { configured: "saspay", production: true })).toBe(false);
+    expect(isProviderAllowed("mock", { configured: "saspay", production: false })).toBe(true);
+    expect(isProviderAllowed("saspay", { configured: "mock", production: false })).toBe(false);
   });
 
   it("production = VERCEL_ENV production uniquement", () => {

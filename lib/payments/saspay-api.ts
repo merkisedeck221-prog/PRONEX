@@ -1,15 +1,17 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+export { normalizeBeninPhone } from "./mobile-money";
 
 /**
  * SasPay (https://docs.saspay.me) : fonctions PURES et schémas, testés sans réseau.
  * Le fournisseur (saspay.ts) les combine avec fetch, la clé API et le secret du webhook.
  *
+ * Mobile money UNIQUEMENT (décision du porteur, 07/12/2026) : PRONEX utilise le
+ * paiement direct « softpay » sur un réseau mobile money du Bénin ; aucune page
+ * hébergée multi-moyens, donc aucune carte bancaire possible.
  * Références de la spécification OpenAPI (faisant foi) :
- *   POST /checkout-sessions/              création de la page de paiement hébergée
- *   GET  /checkout-sessions/{id}/status/  statut revérifié côté passerelle
- *   GET  /checkout-sessions/              liste (retrouver la session d'une transaction)
- *   GET  /payments/{payment_id}/verify/   statut, montants et devise d'une transaction
+ *   POST /payments/softpay/               demande poussée sur le téléphone (Idempotency-Key)
+ *   GET  /payments/{payment_id}/verify/   statut, montants et devise, revérifiés côté passerelle
  * Webhook : X-Webhook-Signature = hex HMAC-SHA256(secret, `${X-Webhook-Timestamp}.${corps brut}`).
  */
 
@@ -69,27 +71,11 @@ export function unwrapSaspay(json: unknown): unknown {
 
 const id = z.string().min(1).max(200);
 
-export const checkoutSessionSchema = z.object({
-  id,
-  checkout_url: z.url(),
-  status: z.string(),
-});
-
-export const checkoutStatusSchema = z.object({
+/** Réponse de POST /payments/softpay/ : `checkout_url` NON VIDE = rediriger le client (sinon le paiement n'a pas lieu). */
+export const softpayResponseSchema = z.object({
   id,
   status: z.string(),
-  transaction_id: z.string().nullable().optional(),
-  transaction_status: z.string().nullable().optional(),
-});
-
-/** Champ `transaction` d'une session : identifiant ou objet selon la version de l'API. */
-const sessionTransaction = z
-  .union([z.string(), z.object({ id: z.string() }).loose(), z.null()])
-  .optional()
-  .transform((t) => (t === null || t === undefined ? null : typeof t === "string" ? t : t.id));
-
-export const checkoutListSchema = z.object({
-  results: z.array(z.object({ id, transaction: sessionTransaction, metadata: z.record(z.string(), z.unknown()).nullable().optional() }).loose()),
+  checkout_url: z.string().nullable().optional(),
 });
 
 export const paymentVerifySchema = z.object({
@@ -105,9 +91,13 @@ export const webhookEnvelopeSchema = z.object({
   data: z.object({ id: z.string().min(1).max(200).optional(), status: z.string().optional() }).loose(),
 });
 
-/** Statut final d'une session de checkout : SUCCESS = payé ; le reste n'est jamais crédité. */
-export function sessionPaymentStatus(status: z.infer<typeof checkoutStatusSchema>): "succeeded" | "pending" | "failed" {
-  if (status.status === "PAID" && status.transaction_status === "SUCCESS") return "succeeded";
-  if (["EXPIRED", "CANCELLED", "FAILED"].includes(status.status)) return "failed";
+/**
+ * Statut d'un paiement relu par GET /payments/{id}/verify/ : seul SUCCESS est un
+ * paiement réussi ; FAILED (et CANCELLED, non atteignable aujourd'hui) est un échec
+ * définitif ; tout le reste est en attente.
+ */
+export function paymentStatus(status: string): "succeeded" | "pending" | "failed" {
+  if (status === "SUCCESS") return "succeeded";
+  if (status === "FAILED" || status === "CANCELLED") return "failed";
   return "pending";
 }
