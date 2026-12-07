@@ -1366,3 +1366,10 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - Code : paiement direct softpay (MTN MoMo, Moov Money, Celtiis Cash) au lieu de la page hébergée multi-moyens ; choix du réseau et du numéro sur `/recharger` ; `Idempotency-Key` ; messages d'erreur français ; FedaPay / KkiaPay retirés (types, variables, administration). Tests : `lib/payments/saspay.test.ts`.
 - Migration `20261207090000_saspay_only.sql` (fournisseurs acceptés en base : `mock`, `saspay`) : appliquée et testée sur la base de test (FedaPay / KkiaPay refusés, échec puis succès non crédité). **Production : à appliquer après `20261202120000_saspay_provider.sql`, avec l'accord du porteur** (mise à jour refusée le 07/12/2026, à redemander).
 - Non vérifié en réel : aucune clé SasPay fournie.
+
+## Pays et fuseaux horaires (07/12/2026)
+
+- Inscription et profil : tous les pays (codes ISO), ceux couverts par SasPay en tête (Bénin, Burkina Faso, Côte d'Ivoire, Mali, Niger, Sénégal, Togo, Guinée, Cameroun, Congo, Gabon, RD Congo, puis pays anglophones). Tous les fuseaux IANA sont acceptés, ceux de ces pays en tête, avec leur décalage UTC (`lib/utils/locales.ts`, liste calculée côté serveur).
+- Aucune migration : les contraintes de `profiles` acceptaient déjà ces valeurs.
+- **Le paiement n'a pas changé** : SasPay reste limité aux réseaux béninois (`mtn_bj`, `moov_bj`, `celtiis_bj`). Ouvrir le paiement à d'autres pays demande une décision du porteur (réseaux, prix par devise).
+- Tests : `lib/utils/locales.test.ts` (Dakar, Cotonou, Lusaka, Nairobi, match à 23:30 UTC affiché au bon jour).
