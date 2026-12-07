@@ -2,7 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getProviderForWebhook } from "./index";
-import { WebhookIgnoredError, WebhookVerificationError } from "./types";
+import { WebhookIgnoredError, WebhookVerificationError, type WebhookResult } from "./types";
 import { applyPaymentResultSchema, webhookReply } from "./webhook-response";
 
 /**
@@ -48,16 +48,27 @@ export async function processPaymentWebhook(providerName: string, request: Reque
     }
   }
 
+  const applied = await applyVerifiedPayment(provider.name, notification);
+  if (!applied) return Response.json({ ok: false, error: "Erreur interne." }, { status: 500 });
+  const reply = webhookReply(applied);
+  return Response.json(reply.body, { status: reply.status });
+}
+
+/**
+ * apply_payment() pour une notification VÉRIFIÉE (webhook signé ou relecture active
+ * chez le fournisseur) : anti-rejeu, montant et devise comparés, une transaction.
+ * null si la base est indisponible ou la réponse illisible.
+ */
+export async function applyVerifiedPayment(providerName: string, notification: WebhookResult) {
   let db;
   try {
     db = createAdminClient();
   } catch (error) {
     console.error("[payments] client serveur indisponible :", (error as Error).message);
-    return Response.json({ ok: false, error: "Erreur interne." }, { status: 500 });
+    return null;
   }
-
   const { data, error } = await db.rpc("apply_payment", {
-    p_provider: provider.name,
+    p_provider: providerName,
     p_event_id: notification.eventId,
     p_provider_ref: notification.providerRef,
     p_status: notification.status,
@@ -67,9 +78,8 @@ export async function processPaymentWebhook(providerName: string, request: Reque
   const parsed = applyPaymentResultSchema.safeParse(data);
   if (error || !parsed.success) {
     console.error("[payments] apply_payment :", error?.message ?? "réponse invalide");
-    return Response.json({ ok: false, error: "Erreur interne." }, { status: 500 });
+    return null;
   }
   if (parsed.data.review) console.error("[payments] notification mise de côté pour vérification :", parsed.data.code, notification.providerRef);
-  const reply = webhookReply(parsed.data);
-  return Response.json(reply.body, { status: reply.status });
+  return parsed.data;
 }

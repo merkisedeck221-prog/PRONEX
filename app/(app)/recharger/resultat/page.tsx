@@ -9,6 +9,7 @@ import { safeNextPath } from "@/lib/auth/redirect";
 import { requireUser } from "@/lib/auth/session";
 import { getWalletBalance } from "@/lib/credits/queries";
 import { getOwnTopup } from "@/lib/payments/queries";
+import { reconcilePendingTopup } from "@/lib/payments/reconcile";
 import { topupIdSchema } from "@/lib/payments/schemas";
 import { getMySubscriptions } from "@/lib/subscriptions/queries";
 import { PLAN_LABELS, isPlanCode, isSubscriptionPlan, offerLabel } from "@/lib/subscriptions/levels";
@@ -47,6 +48,11 @@ export default async function TopupResultPage({ searchParams }: PageProps<"/rech
   const id = topupIdSchema.safeParse(Array.isArray(query.topup) ? query.topup[0] : query.topup);
   if (!id.success) notFound();
 
+  // Recharge en attente : relecture active chez le fournisseur (sa référence enregistrée,
+  // jamais une donnée du navigateur), puis lecture de l'état à jour.
+  const pending = await getOwnTopup(user.id, id.data);
+  if (!pending) notFound();
+  await reconcilePendingTopup(pending);
   const [topup, balance, mine] = await Promise.all([getOwnTopup(user.id, id.data), getWalletBalance(user.id), getMySubscriptions(user.id)]);
   if (!topup) notFound();
   const isSubscription = topup.kind === "subscription";
