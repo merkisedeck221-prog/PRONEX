@@ -2,6 +2,7 @@ import "server-only";
 
 import { getServerEnvKeys } from "@/lib/env";
 import {
+  SASPAY_EVENT_HEADER,
   SASPAY_LIVE_URL,
   SASPAY_SIGNATURE_HEADER,
   SASPAY_TIMESTAMP_HEADER,
@@ -173,8 +174,22 @@ export const saspayProvider: PaymentProvider = {
     const { webhookSecret } = config();
     if (!webhookSecret) throw new PaymentConfigError("SASPAY_WEBHOOK_SECRET manquant : webhooks SasPay refusés.");
     const body = await request.text(); // corps BRUT : la signature porte sur lui
-    // Requête de contrôle SANS aucune signature (test de disponibilité du tableau de bord
-    // SasPay) : répondre 200 sans RIEN traiter. Une signature présente mais fausse reste refusée.
+    // Seuls transaction.success / transaction.failed peuvent avoir un effet : tout le reste
+    // (test de création du webhook — signé avec un secret pas encore copié dans Vercel —,
+    // requête de contrôle non signée, autres événements) reçoit 200 sans AUCUN traitement.
+    // Un événement de paiement exige toujours une signature et un horodatage valides.
+    const headerEvent = request.headers.get(SASPAY_EVENT_HEADER);
+    let bodyEvent: string | null = null;
+    try {
+      const parsedBody = JSON.parse(body) as { event?: unknown };
+      bodyEvent = typeof parsedBody.event === "string" ? parsedBody.event : null;
+    } catch {
+      /* corps non JSON : rejeté plus bas s'il est signé */
+    }
+    const isPaymentEvent = (e: string | null) => e === "transaction.success" || e === "transaction.failed";
+    if (!isPaymentEvent(headerEvent) && !isPaymentEvent(bodyEvent)) {
+      throw new WebhookIgnoredError(`Événement ${headerEvent ?? bodyEvent ?? "inconnu"} ignoré`);
+    }
     if (!request.headers.get(SASPAY_SIGNATURE_HEADER) && !request.headers.get(SASPAY_TIMESTAMP_HEADER)) {
       throw new WebhookIgnoredError("Requête de contrôle non signée : ignorée");
     }
