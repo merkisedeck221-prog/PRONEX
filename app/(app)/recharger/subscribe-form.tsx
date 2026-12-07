@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { NetworkLogo } from "@/components/payments/network-logo";
 import { MOBILE_MONEY_PHONE_RULES } from "@/lib/payments/mobile-money";
 import {
   MOBILE_MONEY_COUNTRIES,
@@ -98,7 +99,7 @@ export function SubscribeForm({
             {networks.map((code) => (
               <label
                 key={code}
-                className="flex cursor-pointer items-center justify-center rounded-xl border border-border px-2 py-2.5 text-center text-xs font-semibold has-checked:border-[#042644] has-checked:bg-[#042644] has-checked:text-[#fff]"
+                className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-border px-2 py-2.5 text-center text-xs font-semibold transition has-checked:border-[#042644] has-checked:bg-[#042644]/5 has-focus-visible:ring-3 has-focus-visible:ring-[#c9f13e]/60"
               >
                 <input
                   type="radio"
@@ -109,6 +110,7 @@ export function SubscribeForm({
                   required
                   className="sr-only"
                 />
+                <NetworkLogo network={code} />
                 {MOBILE_MONEY_NETWORK_INFO[code].label}
               </label>
             ))}

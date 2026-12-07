@@ -72,8 +72,8 @@ export const MOBILE_MONEY_NETWORK_INFO: Record<
   airtel_ne: { country: "NE", label: "Airtel Money" },
   orange_sn: { country: "SN", label: "Orange Money" },
   wave_sn: { country: "SN", label: "Wave" },
-  freemoney_sn: { country: "SN", label: "Free Money" },
-  togocel: { country: "TG", label: "Togocel Money" },
+  freemoney_sn: { country: "SN", label: "Mixx by Yas" },
+  togocel: { country: "TG", label: "Mixx by Yas" },
   moov_tg: { country: "TG", label: "Moov Money" },
 };
 
