@@ -78,7 +78,7 @@
 
 ## Recharge (phase 8)
 
-- **07/12/2026 : SasPay est le SEUL moyen de paiement, en mobile money uniquement** (pas de carte, pas d'autre prestataire ; FedaPay / KkiaPay retirés). Softpay sur `mtn_bj` / `moov_bj` / `celtiis_bj`, `Idempotency-Key` = recharge, frais ADD_ON payés par le client, activation seulement après `GET /payments/{id}/verify/` = `SUCCESS`. Règles : `AGENTS.md` § SasPay ; détails : `lib/payments/README.md` § SasPay. Migrations `20261202120000_saspay_provider.sql` puis `20261207090000_saspay_only.sql`.
+- **07/12/2026 : SasPay est le SEUL moyen de paiement, en mobile money uniquement** (pas de carte, pas d'autre prestataire ; FedaPay / KkiaPay retirés). Softpay sur `mtn_bj` / `moov_bj` / `celtiis_bj`, `Idempotency-Key` = recharge, frais ADD_ON payés par le client, activation seulement après `GET /payments/{id}/verify/` = `SUCCESS` : par le webhook signé OU par la relecture active serveur à serveur (`lib/payments/reconcile.ts`, appelée par `/recharger/resultat` ; en sandbox le statut n'avance que sur `/verify/`), toujours via `apply_payment` avec le même identifiant d'événement. Règles : `AGENTS.md` § SasPay ; détails : `lib/payments/README.md` § SasPay. Migrations `20261202120000_saspay_provider.sql` puis `20261207090000_saspay_only.sql`.
 
 - `lib/payments/` : interface `PaymentProvider` (`types.ts`), registre (`index.ts`, `PAYMENT_PROVIDER`), fournisseur `mock` (HMAC, secret `PAYMENT_MOCK_SECRET` ou dérivé de `CRON_SECRET`), traitement commun des webhooks (`webhook.ts`). Ajouter un fournisseur : [lib/payments/README.md](lib/payments/README.md).
 - SQL : `create_topup` (utilisateur, montants lus en base) et `apply_topup` (`service_role` uniquement, idempotent). Seul un webhook **vérifié** crédite, jamais l'URL de retour.

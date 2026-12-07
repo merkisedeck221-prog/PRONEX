@@ -207,6 +207,24 @@ export const saspayProvider: PaymentProvider = {
     };
   },
 
+  /**
+   * Relecture active (GET /payments/{id}/verify/) : en sandbox, le statut n'avance
+   * que lorsqu'on le demande ; en réel, filet de sécurité si un webhook se perd.
+   * Même identifiant d'événement que le webhook : jamais appliqué deux fois.
+   */
+  async checkPayment(providerRef: string): Promise<WebhookResult | null> {
+    const verified = await verify(providerRef);
+    const status = paymentStatus(verified.status);
+    if (status === "pending") return null;
+    return {
+      providerRef: verified.id,
+      status,
+      eventId: `${status === "succeeded" ? "transaction.success" : "transaction.failed"}:${verified.id}`,
+      amountXof: decimalToXof(verified.requested_amount ?? verified.net_amount),
+      currency: verified.currency ?? null,
+    };
+  },
+
   /** Revérification avant tout crédit (processPaymentWebhook) : SUCCESS seulement. */
   async getStatus(providerRef: string): Promise<PaymentStatus> {
     return paymentStatus((await verify(providerRef)).status);

@@ -92,6 +92,10 @@ Règles : `AGENTS.md` § SasPay et skill `.claude/skills/saspay-integration/`. D
   (temps constant). `transaction.success` / `transaction.failed` : le paiement est relu par `GET /payments/{id}/verify/`
   (statut, `requested_amount`, devise) — le contenu du webhook n'est jamais cru ; `getStatus` revérifie `SUCCESS` avant
   `apply_payment`. Autres événements ignorés (200). Un « payé après échec » n'est jamais crédité automatiquement.
+- **Relecture active** (`reconcile.ts`) : tant qu'une recharge SasPay est en attente, la page `/recharger/resultat`
+  relit le paiement chez SasPay (`checkPayment` → `GET /payments/{id}/verify/`, référence ENREGISTRÉE en base, jamais
+  une donnée du navigateur) et applique un statut final par `apply_payment` (même `eventId` que le webhook : jamais
+  deux fois). Indispensable en sandbox (le statut n'avance que sur `/verify/`), filet de sécurité en réel.
 - **Erreurs** : 401 / 403 / 404 / 409 / 422 / 429 traduites en messages français (`saspayErrorMessage`), jamais de clé
   ni de corps complet dans les journaux ; 429 : le client est invité à patienter (aucune boucle de relance).
 - ⚠ Tableau de bord SasPay : activer « Autoriser le choix du mode de frais par l'API », sinon ADD_ON est ignoré.

@@ -195,6 +195,21 @@ describe("fournisseur SasPay mobile money (API simulée, aucun appel réel)", ()
     expect(result).toMatchObject({ providerRef: PAY, status: "failed", eventId: `transaction.failed:${PAY}` });
   });
 
+  it("relecture active (/verify/) : SUCCESS → même événement que le webhook ; en attente → rien", async () => {
+    routes[`/payments/${PAY}/verify/`] = { body: { id: PAY, status: "SUCCESS", requested_amount: "2000.00", currency: "XOF" } };
+    expect(await saspayProvider.checkPayment!(PAY)).toEqual({
+      providerRef: PAY,
+      status: "succeeded",
+      eventId: `transaction.success:${PAY}`,
+      amountXof: 2000,
+      currency: "XOF",
+    });
+    routes[`/payments/${PAY}/verify/`] = { body: { id: PAY, status: "PENDING", requested_amount: "2000.00", currency: "XOF" } };
+    expect(await saspayProvider.checkPayment!(PAY)).toBeNull();
+    routes[`/payments/${PAY}/verify/`] = { body: { id: PAY, status: "FAILED", requested_amount: "2000.00", currency: "XOF" } };
+    expect(await saspayProvider.checkPayment!(PAY)).toMatchObject({ status: "failed", eventId: `transaction.failed:${PAY}` });
+  });
+
   it("signature fausse ou expirée : refus (401), aucun appel à SasPay", async () => {
     await expect(saspayProvider.handleWebhook(signedRequest("transaction.success", { id: PAY }, undefined, "faux".repeat(10)))).rejects.toBeInstanceOf(
       WebhookVerificationError,

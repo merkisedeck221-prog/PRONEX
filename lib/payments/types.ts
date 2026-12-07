@@ -78,6 +78,12 @@ export interface PaymentProvider {
   handleWebhook(request: Request): Promise<WebhookResult>;
   /** Facultatif : vérification active du statut auprès du fournisseur. */
   getStatus?(providerRef: string): Promise<PaymentStatus>;
+  /**
+   * Facultatif : relecture ACTIVE d'un paiement chez le fournisseur (serveur à
+   * serveur, clé secrète) quand la notification tarde ou n'arrive pas. Renvoie le
+   * même résultat qu'un webhook vérifié si le paiement est final, sinon null.
+   */
+  checkPayment?(providerRef: string): Promise<WebhookResult | null>;
 }
 
 /** Notification non authentique ou mal formée : répondre 401/400, ne rien créditer. */
