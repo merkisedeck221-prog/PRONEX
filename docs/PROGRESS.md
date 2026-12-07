@@ -1373,3 +1373,11 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - Aucune migration : les contraintes de `profiles` acceptaient déjà ces valeurs.
 - **Le paiement n'a pas changé** : SasPay reste limité aux réseaux béninois (`mtn_bj`, `moov_bj`, `celtiis_bj`). Ouvrir le paiement à d'autres pays demande une décision du porteur (réseaux, prix par devise).
 - Tests : `lib/utils/locales.test.ts` (Dakar, Cotonou, Lusaka, Nairobi, match à 23:30 UTC affiché au bon jour).
+
+## Paiement dans 6 nouveaux pays XOF (07/12/2026, autorisé par le porteur)
+
+- SasPay encaisse désormais au Bénin, au Burkina Faso, en Côte d'Ivoire, au Mali, au Niger, au Sénégal et au Togo : mêmes prix et crédits (tous en XOF, aucun change, `apply_payment` inchangé, aucune migration).
+- Réseaux (codes du catalogue SasPay) : `lib/payments/types.ts` ; numéros par pays : `lib/payments/mobile-money.ts` ; formulaire `/recharger` : pays → réseau → numéro (+ code Orange Money en CI / BF).
+- Un réseau non ouvert sur le compte SasPay renvoie `no_route_available` : message clair, rien débité. MTN et Moov Bénin : demande d'activation envoyée à SasPay par le porteur.
+- Non testé en sandbox depuis cette session (pas de clé de test) : tests unitaires avec API simulée. Premier paiement réel par pays à faire par le porteur.
+- Reste : Guinée (GNF), Cameroun, Congo, Gabon (XAF), RD Congo (CDF) — prix par devise et ouverture chez SasPay à décider.

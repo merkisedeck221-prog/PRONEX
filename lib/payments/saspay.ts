@@ -7,7 +7,6 @@ import {
   SASPAY_SIGNATURE_HEADER,
   SASPAY_TIMESTAMP_HEADER,
   decimalToXof,
-  normalizeBeninPhone,
   paymentStatus,
   paymentVerifySchema,
   softpayResponseSchema,
@@ -16,8 +15,10 @@ import {
   webhookEnvelopeSchema,
   xofToDecimal,
 } from "./saspay-api";
+import { normalizeMobileMoneyPhone, normalizePaymentCode } from "./mobile-money";
 import {
   MOBILE_MONEY_NETWORKS,
+  MOBILE_MONEY_NETWORK_INFO,
   PaymentConfigError,
   WebhookIgnoredError,
   WebhookVerificationError,
@@ -102,7 +103,10 @@ function appOrigin(): string {
 export function saspayErrorMessage(error: unknown): string {
   if (!(error instanceof SaspayApiError)) return "Le paiement mobile money n'a pas pu être lancé. Aucun montant n'a été débité. Réessayez.";
   if (error.status === 429) return "Trop de demandes de paiement en ce moment. Patientez une minute puis réessayez.";
-  if (error.status === 422 && error.code === "invalid_method") return "Ce réseau mobile money est momentanément indisponible. Choisissez un autre réseau.";
+  if (error.status === 422 && (error.code === "invalid_method" || error.code === "no_route_available")) {
+    return "Ce réseau mobile money n'est pas encore disponible. Choisissez un autre réseau. Aucun montant n'a été débité.";
+  }
+  if (error.status === 422 && error.code === "prepayment_otp_missing") return "Ce réseau demande un code de paiement : générez-le sur votre téléphone puis saisissez-le.";
   if (error.status === 422 || error.status === 400) return "Paiement refusé : vérifiez votre numéro mobile money et le réseau choisi.";
   if (error.status === 409) return "Un paiement est déjà en cours pour cette commande. Validez-le sur votre téléphone.";
   // 401 / 403 : configuration (clé, compte) — jamais détaillé au client.
@@ -138,8 +142,12 @@ export const saspayProvider: PaymentProvider = {
     if (!mm || !(MOBILE_MONEY_NETWORKS as readonly string[]).includes(mm.network)) {
       throw new PaymentConfigError("Réseau mobile money manquant ou non accepté.");
     }
-    const phone = normalizeBeninPhone(mm.phone);
-    if (!phone) throw new PaymentConfigError("Numéro mobile money béninois invalide.");
+    // Pays déduit du RÉSEAU (jamais reçu du navigateur) : tous en XOF, aucun change.
+    const { country, preOtp } = MOBILE_MONEY_NETWORK_INFO[mm.network];
+    const phone = normalizeMobileMoneyPhone(country, mm.phone);
+    if (!phone) throw new PaymentConfigError("Numéro mobile money invalide pour ce pays.");
+    const otp = preOtp ? normalizePaymentCode(mm.otp ?? "") : null;
+    if (preOtp && !otp) throw new PaymentConfigError("Code de paiement Orange Money manquant.");
     const name = splitName(input.user.displayName);
     const created = softpayResponseSchema.safeParse(
       await call("/payments/softpay/", {
@@ -148,8 +156,9 @@ export const saspayProvider: PaymentProvider = {
         body: {
           amount: xofToDecimal(input.amountXof),
           currency: "XOF",
-          country: "BJ",
+          country,
           network: mm.network,
+          ...(otp ? { otp } : {}),
           description: input.description.slice(0, 200),
           customer: {
             email: input.user.email ?? `client-${input.user.id}@pronex.invalid`,

@@ -41,9 +41,13 @@ export async function startSubscriptionAction(_prev: StartSubscriptionState, for
   // Sandbox SasPay : même règle (aucun pack gratuit avec des numéros de test en production).
   if (!isProviderUsableBy(provider, user.profile.role)) return { error: PAYMENT_SOON_MESSAGE };
   // Mobile money (SasPay) : réseau et numéro validés AVANT de créer la commande.
-  let mobileMoney: { network: MobileMoneyNetwork; phone: string } | undefined;
+  let mobileMoney: { network: MobileMoneyNetwork; phone: string; otp?: string } | undefined;
   if (provider.name === "saspay") {
-    const mm = mobileMoneySchema.safeParse({ network: formData.get("network"), phone: formData.get("phone") });
+    const mm = mobileMoneySchema.safeParse({
+      network: formData.get("network"),
+      phone: formData.get("phone"),
+      otp: formData.get("otp") ?? undefined,
+    });
     if (!mm.success) return { error: mm.error.issues[0]?.message ?? "Réseau ou numéro invalide." };
     mobileMoney = mm.data;
   }

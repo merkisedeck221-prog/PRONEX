@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { MOBILE_MONEY_NETWORKS } from "@/lib/payments/types";
-import { normalizeBeninPhone } from "@/lib/payments/mobile-money";
+import { MOBILE_MONEY_NETWORK_INFO, MOBILE_MONEY_NETWORKS } from "@/lib/payments/types";
+import { MOBILE_MONEY_PHONE_RULES, normalizeMobileMoneyPhone, normalizePaymentCode } from "@/lib/payments/mobile-money";
 import { AI_LEVELS, CATEGORIES, PLAN_CODES } from "./levels";
 
 /** Réponses des fonctions SQL d'abonnement, validées avant usage. */
@@ -12,21 +12,33 @@ export const categorySchema = z.enum(CATEGORIES);
 /** Entrée de l'achat : UNIQUEMENT la formule choisie. Le prix est lu en base. */
 export const startSubscriptionSchema = z.object({ planCode: planCodeSchema });
 
-/** Paiement mobile money (SasPay) : réseau du Bénin et numéro du payeur, normalisé en +229XXXXXXXXXX. */
-export const mobileMoneySchema = z.object({
-  network: z.enum(MOBILE_MONEY_NETWORKS, { error: "Choisissez votre réseau : MTN, Moov ou Celtiis." }),
-  phone: z
-    .string({ error: "Indiquez votre numéro mobile money." })
-    .trim()
-    .transform((value, ctx) => {
-      const phone = normalizeBeninPhone(value);
-      if (!phone) {
-        ctx.addIssue({ code: "custom", message: "Numéro béninois attendu : 10 chiffres commençant par 01 (ex. 01 97 00 00 00)." });
-        return z.NEVER;
-      }
-      return phone;
-    }),
-});
+/**
+ * Paiement mobile money (SasPay) : réseau d'un pays où PRONEX encaisse (XOF),
+ * numéro du payeur normalisé selon le pays DU RÉSEAU (+<indicatif><numéro>),
+ * code de paiement exigé seulement pour les réseaux à OTP préalable (Orange CI / BF).
+ */
+export const mobileMoneySchema = z
+  .object({
+    network: z.enum(MOBILE_MONEY_NETWORKS, { error: "Choisissez votre réseau mobile money." }),
+    phone: z.string({ error: "Indiquez votre numéro mobile money." }).trim(),
+    otp: z.string().trim().max(20).optional(),
+  })
+  .transform((value, ctx) => {
+    const { country, preOtp } = MOBILE_MONEY_NETWORK_INFO[value.network];
+    const rule = MOBILE_MONEY_PHONE_RULES[country];
+    const phone = normalizeMobileMoneyPhone(country, value.phone);
+    if (!phone) {
+      ctx.addIssue({ code: "custom", path: ["phone"], message: `Numéro invalide pour ce réseau : ${rule.hint} (ex. ${rule.example}).` });
+      return z.NEVER;
+    }
+    if (!preOtp) return { network: value.network, phone };
+    const otp = normalizePaymentCode(value.otp ?? "");
+    if (!otp) {
+      ctx.addIssue({ code: "custom", path: ["otp"], message: "Saisissez le code de paiement Orange Money généré sur votre téléphone." });
+      return z.NEVER;
+    }
+    return { network: value.network, phone, otp };
+  });
 
 export const planSchema = z.object({
   code: planCodeSchema,

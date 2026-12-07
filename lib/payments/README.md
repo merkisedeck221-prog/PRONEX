@@ -81,10 +81,15 @@ Décisions du porteur : SasPay retenu (01/12/2026), frais payés par le client (
 SasPay, uniquement le mobile money** (ni carte, ni autre prestataire ; FedaPay / KkiaPay retirés du code et de la base).
 Règles : `AGENTS.md` § SasPay et skill `.claude/skills/saspay-integration/`. Documentation : https://docs.saspay.me (OpenAPI faisant foi).
 
-- **Paiement** : `POST /payments/softpay/` (demande poussée sur le téléphone), réseaux du Bénin `mtn_bj`, `moov_bj`,
-  `celtiis_bj` seulement (`MOBILE_MONEY_NETWORKS`) : aucune page multi-moyens, donc aucune carte. Le client choisit son
-  réseau et son numéro sur `/recharger` (validé côté serveur : 10 chiffres béninois 01…, normalisé `+229…`).
-  Montant LU EN BASE (`"2000.00"`), `currency: XOF`, `country: BJ`, `fee_charge_mode: ADD_ON`, **`Idempotency-Key` =
+- **Paiement** : `POST /payments/softpay/` (demande poussée sur le téléphone), réseaux mobile money de 7 pays XOF
+  (`MOBILE_MONEY_NETWORKS` / `MOBILE_MONEY_NETWORK_INFO` : Bénin, Burkina Faso, Côte d'Ivoire, Mali, Niger, Sénégal, Togo ;
+  codes exacts du catalogue SasPay) : aucune page multi-moyens, donc aucune carte. Le client choisit son pays, son réseau
+  et son numéro sur `/recharger` ; le serveur déduit le pays du RÉSEAU et valide le numéro selon ce pays
+  (`normalizeMobileMoneyPhone`, `+<indicatif><numéro local>`). Orange Money CI / BF : code de paiement généré par le
+  client AVANT la demande, envoyé dans `otp` (sinon `422 prepayment_otp_missing`). Exclus : réseaux inactifs
+  (`e_money_sn`) et à confirmation OTP après le push (`wizall_sn`). `422 no_route_available` / `invalid_method` =
+  réseau non ouvert sur le compte SasPay : message « choisissez un autre réseau ».
+  Montant LU EN BASE (`"2000.00"`), `currency: XOF` (mêmes prix dans les 7 pays, aucun change), `country` du réseau, `fee_charge_mode: ADD_ON`, **`Idempotency-Key` =
   identifiant de la recharge** (un nouvel essai réseau ne pousse jamais une seconde demande). `topups.provider_ref` =
   identifiant du paiement SasPay. `checkout_url` non vide → redirection vers cette page, sinon page de résultat (attente
   de validation sur le téléphone, rafraîchie 3 min).
