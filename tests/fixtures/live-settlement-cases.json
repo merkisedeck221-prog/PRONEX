@@ -1,0 +1,173 @@
+{
+  "description": "Cas de résolution des lignes de coupons live, partagés entre lib/live/settle.ts et public.live_line_outcome (SQL).",
+  "cases": [
+    {
+      "market": "RESULT",
+      "selection": "1",
+      "home": 2,
+      "away": 1,
+      "expected": "won"
+    },
+    {
+      "market": "RESULT",
+      "selection": "1",
+      "home": 1,
+      "away": 1,
+      "expected": "lost"
+    },
+    {
+      "market": "RESULT",
+      "selection": "X",
+      "home": 0,
+      "away": 0,
+      "expected": "won"
+    },
+    {
+      "market": "RESULT",
+      "selection": "X",
+      "home": 2,
+      "away": 1,
+      "expected": "lost"
+    },
+    {
+      "market": "RESULT",
+      "selection": "2",
+      "home": 0,
+      "away": 3,
+      "expected": "won"
+    },
+    {
+      "market": "RESULT",
+      "selection": "2",
+      "home": 2,
+      "away": 2,
+      "expected": "lost"
+    },
+    {
+      "market": "DOUBLE_CHANCE",
+      "selection": "1X",
+      "home": 1,
+      "away": 1,
+      "expected": "won"
+    },
+    {
+      "market": "DOUBLE_CHANCE",
+      "selection": "1X",
+      "home": 0,
+      "away": 1,
+      "expected": "lost"
+    },
+    {
+      "market": "DOUBLE_CHANCE",
+      "selection": "X2",
+      "home": 1,
+      "away": 2,
+      "expected": "won"
+    },
+    {
+      "market": "DOUBLE_CHANCE",
+      "selection": "X2",
+      "home": 3,
+      "away": 0,
+      "expected": "lost"
+    },
+    {
+      "market": "DOUBLE_CHANCE",
+      "selection": "12",
+      "home": 2,
+      "away": 0,
+      "expected": "won"
+    },
+    {
+      "market": "DOUBLE_CHANCE",
+      "selection": "12",
+      "home": 1,
+      "away": 1,
+      "expected": "lost"
+    },
+    {
+      "market": "BTTS",
+      "selection": "YES",
+      "home": 1,
+      "away": 1,
+      "expected": "won"
+    },
+    {
+      "market": "BTTS",
+      "selection": "YES",
+      "home": 3,
+      "away": 0,
+      "expected": "lost"
+    },
+    {
+      "market": "BTTS",
+      "selection": "NO",
+      "home": 2,
+      "away": 0,
+      "expected": "won"
+    },
+    {
+      "market": "BTTS",
+      "selection": "NO",
+      "home": 1,
+      "away": 2,
+      "expected": "lost"
+    },
+    {
+      "market": "TOTAL_GOALS",
+      "selection": "OVER_2.5",
+      "home": 2,
+      "away": 1,
+      "expected": "won"
+    },
+    {
+      "market": "TOTAL_GOALS",
+      "selection": "OVER_2.5",
+      "home": 1,
+      "away": 1,
+      "expected": "lost"
+    },
+    {
+      "market": "TOTAL_GOALS",
+      "selection": "UNDER_2.5",
+      "home": 1,
+      "away": 1,
+      "expected": "won"
+    },
+    {
+      "market": "TOTAL_GOALS",
+      "selection": "UNDER_2.5",
+      "home": 3,
+      "away": 0,
+      "expected": "lost"
+    },
+    {
+      "market": "TOTAL_GOALS",
+      "selection": "OVER_0.5",
+      "home": 0,
+      "away": 0,
+      "expected": "lost"
+    },
+    {
+      "market": "TOTAL_GOALS",
+      "selection": "UNDER_0.5",
+      "home": 0,
+      "away": 0,
+      "expected": "won"
+    },
+    {
+      "market": "TOTAL_GOALS",
+      "selection": "OVER_4.5",
+      "home": 3,
+      "away": 2,
+      "expected": "won"
+    },
+    {
+      "market": "TOTAL_GOALS",
+      "selection": "UNDER_5.5",
+      "home": 4,
+      "away": 2,
+      "expected": "lost"
+    }
+  ]
+}

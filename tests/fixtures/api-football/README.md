@@ -9,3 +9,6 @@ ils lisent ces fichiers.
 **À remplacer** par des réponses réelles : chaque exécution du workflow « API-Football » enregistre
 les réponses brutes (sans la clé) dans l'artefact `api-samples/` (option `SAVE_API_SAMPLES`).
 Copier ici les fichiers utiles et adapter les attentes des tests si besoin.
+
+**Module Live (08/12/2026)** : `fixtures-live.json` (`/fixtures?live=all`) et `odds-live.json`
+(`/odds/live?fixture=…`) sont des réponses RÉELLES enregistrées le 08/12/2026 (sans la clé).

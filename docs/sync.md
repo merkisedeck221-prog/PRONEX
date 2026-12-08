@@ -23,7 +23,9 @@ Supabase Cron (pg_cron) ──► private.invoke_sync_job('sync-…') ──pg_n
 | `sync-statistics` | :45 chaque heure | 1 / match (15 au plus) | corners et cartons (jaunes + rouges) des matchs terminés depuis moins de 14 jours (`/fixtures/statistics`) ; 6 essais au plus par match ; **0 appel** si tout est à jour. Sert à résoudre les marchés corners / cartons et aux moyennes du dossier IA |
 | `build-contexts` | :11 chaque heure | 2 / match | dossiers IA (phase 6) |
 | `generate-predictions` | :31 chaque heure | 0 (OpenAI) | pronostics IA (phase 6) |
-| `settle-predictions` | :05, :20, :35, :50 | **0** | résout les matchs FT / AET / PEN avec score (`settle_fixture`) ; rembourse les matchs annulés ou reportés de plus de 48 h (`refund_fixture`) |
+| `settle-predictions` | :05, :20, :35, :50 | **0** | résout les matchs FT / AET / PEN avec score (`settle_fixture`) ; rembourse les matchs annulés ou reportés de plus de 48 h (`refund_fixture`) ; résout les coupons live (`settle_live_lines`) |
+| `sync-live` | chaque minute, **seulement si un match est en cours** (`private.live_window_open()`) | 1 | score, minute, buts et cartons rouges des matchs en cours (`/fixtures?live=<compétitions>`) → `live_fixtures` / `live_events` (module Live) ; n'écrit jamais dans `fixtures` ; environ 1 400 appels par jour au maximum |
+| `live-details` | à la demande (générateur de coupons live) | ≤ 2 / match | statistiques (`/fixtures/statistics`) et cotes en direct (`/odds/live`) des matchs choisis, cache de 60 s ; passages purgés après 7 jours (`purge-sync-live-runs`) |
 
 ### Quota et garde-fou
 

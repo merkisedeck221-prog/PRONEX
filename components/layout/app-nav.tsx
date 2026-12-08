@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDaysIcon, HouseIcon, TargetIcon, TrophyIcon, WalletIcon, type LucideIcon } from "lucide-react";
+import { CalendarDaysIcon, HouseIcon, RadioIcon, TargetIcon, TrophyIcon, WalletIcon, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const APP_NAV_ITEMS: readonly { href: string; label: string; short: string; icon: LucideIcon }[] = [
   { href: "/tableau-de-bord", label: "Tableau de bord", short: "Accueil", icon: HouseIcon },
   { href: "/matchs", label: "Matchs", short: "Matchs", icon: CalendarDaysIcon },
+  { href: "/live", label: "Live", short: "Live", icon: RadioIcon },
   { href: "/competitions", label: "Compétitions", short: "Ligues", icon: TrophyIcon },
   { href: "/mes-pronostics", label: "Mes pronostics", short: "Pronos", icon: TargetIcon },
   { href: "/portefeuille", label: "Portefeuille", short: "Crédits", icon: WalletIcon },
@@ -50,7 +51,7 @@ export function BottomNav() {
       aria-label="Navigation principale"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-pronex-night/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5">
+      <ul className="mx-auto grid max-w-md grid-cols-6">
         {APP_NAV_ITEMS.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
@@ -60,11 +61,11 @@ export function BottomNav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors",
+                  "flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-medium text-muted-foreground transition-colors",
                   active && "text-foreground",
                 )}
               >
-                <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-[#c9f13e] text-[#000]")}>
+                <span className={cn("flex h-7 w-11 items-center justify-center rounded-full transition-colors", active && "bg-[#c9f13e] text-[#000]")}>
                   <Icon className="size-5" aria-hidden />
                 </span>
                 {item.short}

@@ -88,7 +88,14 @@ export async function settlePredictions(ctx: SyncContext): Promise<void> {
     ctx.processed(1);
   }
 
+  // 3. Coupons live (module Live) : même score du temps réglementaire, match annulé = crédits rendus.
+  const { data: live, error: liveError } = await ctx.db.rpc("settle_live_lines");
+  const liveResult = live as { ok?: boolean; settled?: number; voided?: number } | null;
+  if (liveError || !liveResult?.ok) ctx.error(`Coupons live : ${liveError?.message ?? "réponse invalide"}`);
+
   Object.assign(ctx.details, {
+    liveLinesSettled: liveResult?.settled ?? 0,
+    liveLinesVoided: liveResult?.voided ?? 0,
     fixturesSettled: toSettle.length,
     predictionsSettled: settled,
     statsVoided: voidedStats,
