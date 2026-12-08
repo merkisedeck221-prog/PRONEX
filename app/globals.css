@@ -760,3 +760,59 @@ html.pxdark :is(.pxa, .pxa-body) [data-admin-content] tbody tr:hover {
     border-bottom-color: rgb(255 255 255 / 0.06);
   }
 }
+
+/*
+ * Module Live (08/12/2026) : badge LIVE qui pulse et animation « BUT ! ».
+ * Coupées par la règle « prefers-reduced-motion » plus haut.
+ */
+@keyframes pronex-live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+.live-dot {
+  animation: pronex-live-pulse 1.2s ease-in-out infinite;
+}
+@keyframes pronex-goal-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-6deg);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.12) rotate(2deg);
+  }
+  30% {
+    transform: scale(1) rotate(0);
+  }
+  85% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+}
+.live-goal-pop {
+  animation: pronex-goal-pop 2.6s ease-out both;
+}
+@keyframes pronex-score-flash {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  20%,
+  60% {
+    background-color: rgb(201 241 62 / 0.55);
+  }
+}
+.live-score-flash {
+  animation: pronex-score-flash 2.6s ease-out;
+}

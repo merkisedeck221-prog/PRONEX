@@ -4,6 +4,7 @@ import { z } from "zod";
 import { syncCompetitions, syncFixtures, syncResults, syncStandings } from "./jobs";
 import { buildContexts, generatePredictions } from "./jobs-ai";
 import { settlePredictions } from "./jobs-settle";
+import { syncLive } from "./jobs-live";
 import { syncStatistics } from "./jobs-statistics";
 import { runJob, type RunJobOptions, type SyncJob, type SyncSummary } from "./runner";
 
@@ -19,6 +20,7 @@ export const SYNC_JOBS = {
   "build-contexts": buildContexts,
   "generate-predictions": generatePredictions,
   "settle-predictions": settlePredictions,
+  "sync-live": syncLive,
 } satisfies Record<string, SyncJob>;
 
 export type SyncJobName = keyof typeof SYNC_JOBS;

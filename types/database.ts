@@ -546,6 +546,252 @@ export type Database = {
           },
         ]
       }
+      live_coupon_lines: {
+        Row: {
+          coupon_id: string
+          created_at: string
+          credits_spent: number
+          event_version_at: number
+          explanation: string
+          fixture_id: number
+          id: string
+          market: string
+          minute_at: number | null
+          odd: number | null
+          probability: number
+          refunded_at: string | null
+          result: string
+          score_away_at: number
+          score_home_at: number
+          selection: string
+          settled_at: string | null
+          status: string
+          subscription_id: string | null
+          updated_at: string
+          user_id: string
+          via: string
+        }
+        ComputedFields: never
+        Insert: {
+          coupon_id: string
+          created_at?: string
+          credits_spent?: number
+          event_version_at: number
+          explanation: string
+          fixture_id: number
+          id?: string
+          market: string
+          minute_at?: number | null
+          odd?: number | null
+          probability: number
+          refunded_at?: string | null
+          result?: string
+          score_away_at: number
+          score_home_at: number
+          selection: string
+          settled_at?: string | null
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string
+          user_id: string
+          via: string
+        }
+        Update: {
+          coupon_id?: string
+          created_at?: string
+          credits_spent?: number
+          event_version_at?: number
+          explanation?: string
+          fixture_id?: number
+          id?: string
+          market?: string
+          minute_at?: number | null
+          odd?: number | null
+          probability?: number
+          refunded_at?: string | null
+          result?: string
+          score_away_at?: number
+          score_home_at?: number
+          selection?: string
+          settled_at?: string | null
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string
+          user_id?: string
+          via?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_coupon_lines_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "live_coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_coupon_lines_fixture_id_fkey"
+            columns: ["fixture_id"]
+            isOneToOne: false
+            referencedRelation: "fixtures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_coupon_lines_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_coupon_lines_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_coupons: {
+        Row: {
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_coupons_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_events: {
+        Row: {
+          created_at: string
+          extra_minute: number | null
+          fixture_id: number
+          id: number
+          kind: string
+          minute: number
+          player_name: string | null
+          position: number
+          team_side: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          extra_minute?: number | null
+          fixture_id: number
+          id?: never
+          kind: string
+          minute: number
+          player_name?: string | null
+          position: number
+          team_side: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          extra_minute?: number | null
+          fixture_id?: number
+          id?: never
+          kind?: string
+          minute?: number
+          player_name?: string | null
+          position?: number
+          team_side?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_events_fixture_id_fkey"
+            columns: ["fixture_id"]
+            isOneToOne: false
+            referencedRelation: "fixtures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_fixtures: {
+        Row: {
+          created_at: string
+          elapsed: number | null
+          event_signature: string
+          event_version: number
+          extra: number | null
+          fixture_id: number
+          goals_away: number
+          goals_home: number
+          is_live: boolean
+          odds: Json | null
+          odds_fetched_at: string | null
+          stats: Json | null
+          stats_fetched_at: string | null
+          status_short: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          elapsed?: number | null
+          event_signature?: string
+          event_version?: number
+          extra?: number | null
+          fixture_id: number
+          goals_away?: number
+          goals_home?: number
+          is_live?: boolean
+          odds?: Json | null
+          odds_fetched_at?: string | null
+          stats?: Json | null
+          stats_fetched_at?: string | null
+          status_short: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          elapsed?: number | null
+          event_signature?: string
+          event_version?: number
+          extra?: number | null
+          fixture_id?: number
+          goals_away?: number
+          goals_home?: number
+          is_live?: boolean
+          odds?: Json | null
+          odds_fetched_at?: string | null
+          stats?: Json | null
+          stats_fetched_at?: string | null
+          status_short?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_fixtures_fixture_id_fkey"
+            columns: ["fixture_id"]
+            isOneToOne: true
+            referencedRelation: "fixtures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       markets: {
         Row: {
           category: string
@@ -1698,6 +1944,27 @@ export type Database = {
         }[]
       }
       get_fixture_predictions: { Args: { p_fixture_id: number }; Returns: Json }
+      get_live_quote: { Args: { p_lines: number }; Returns: Json }
+      live_line_outcome: {
+        Args: {
+          p_away: number
+          p_home: number
+          p_market: string
+          p_selection: string
+        }
+        Returns: string
+      }
+      remove_live_line: { Args: { p_line_id: string }; Returns: Json }
+      save_live_lines: {
+        Args: {
+          p_coupon_id: string | null
+          p_lines: Json
+          p_replace_line_id?: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      settle_live_lines: { Args: never; Returns: Json }
       get_my_predictions: { Args: { p_limit?: number }; Returns: Json }
       get_my_wallet_summary: { Args: never; Returns: Json }
       stats_since: { Args: never; Returns: string }
