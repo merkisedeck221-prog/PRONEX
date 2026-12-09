@@ -5,6 +5,7 @@ import { syncCompetitions, syncFixtures, syncResults, syncStandings } from "./jo
 import { buildContexts, generatePredictions } from "./jobs-ai";
 import { settlePredictions } from "./jobs-settle";
 import { syncLive } from "./jobs-live";
+import { verifyCompetitions } from "./jobs-planned-competitions";
 import { syncStatistics } from "./jobs-statistics";
 import { runJob, type RunJobOptions, type SyncJob, type SyncSummary } from "./runner";
 
@@ -21,6 +22,8 @@ export const SYNC_JOBS = {
   "generate-predictions": generatePredictions,
   "settle-predictions": settlePredictions,
   "sync-live": syncLive,
+  // Manuelle, jamais planifiée : ajout vérifié du Bénin et des coupes nationales (09/12/2026).
+  "verify-competitions": verifyCompetitions,
 } satisfies Record<string, SyncJob>;
 
 export type SyncJobName = keyof typeof SYNC_JOBS;

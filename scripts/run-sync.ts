@@ -17,7 +17,7 @@ loadDotEnvLocal();
 async function main() {
   const jobs = process.argv.slice(2);
   if (jobs.length === 0 || !jobs.every(isSyncJobName)) {
-    throw new Error(`Usage : npm run sync -- <tâche...> ; tâches : sync-competitions, sync-fixtures, sync-standings, sync-results, build-contexts, generate-predictions, settle-predictions`);
+    throw new Error(`Usage : npm run sync -- <tâche...> ; tâches : sync-competitions, sync-fixtures, sync-standings, sync-results, build-contexts, generate-predictions, settle-predictions, verify-competitions`);
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -47,7 +47,7 @@ async function main() {
 
   const report = {
     finishedAt: now,
-    jobs: summaries.map((s) => ({ job: s.job, status: s.status, apiCalls: s.apiCalls, items: s.itemsProcessed, errors: s.errors })),
+    jobs: summaries.map((s) => ({ job: s.job, status: s.status, apiCalls: s.apiCalls, items: s.itemsProcessed, errors: s.errors, details: s.details })),
     totalApiCalls: summaries.reduce((sum, s) => sum + s.apiCalls, 0),
     quotaRemaining: summaries.at(-1)?.quotaRemaining ?? null,
     upcomingFixturesByCompetition: Object.fromEntries(byCompetition),

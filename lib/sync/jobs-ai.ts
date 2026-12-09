@@ -2,6 +2,7 @@ import "server-only";
 
 import { buildMatchContext } from "@/lib/ai/context/build";
 import { generateForFixture } from "@/lib/ai/pipeline";
+import { chunk } from "@/lib/api-football/convert";
 import { getServerEnvKeys } from "@/lib/env";
 import { MIN_TIME_FOR_CALL_MS, startOfUtcDay, type SyncContext } from "./runner";
 
@@ -22,21 +23,52 @@ async function predictionWindowHours(ctx: SyncContext): Promise<number> {
   return Number.isFinite(hours) && hours > 0 ? hours : 48;
 }
 
-/** Matchs publiés, compétition active, non commencés, dans la fenêtre de génération. */
-async function upcomingCandidates(ctx: SyncContext, windowHours: number, limit: number) {
+/**
+ * « Grands championnats » : compétitions dont l'ordre d'affichage est
+ * inférieur à ce seuil (5 grands championnats, coupes d'Europe et de la CAF,
+ * Saudi Pro League, Ligue des nations). Modifier l'ordre d'affichage dans
+ * l'administration suffit à faire entrer ou sortir une compétition.
+ */
+export const MAJOR_COMPETITION_MAX_SORT_ORDER = 130;
+/** Matchs lus dans la fenêtre avant le tri par priorité (week-end chargé ≈ 400 en 48 h). */
+export const CANDIDATES_LIMIT = 600;
+
+type Candidate = { id: number; kickoff_at: string; sort_order: number };
+
+/** Grands championnats d'abord, puis par heure de coup d'envoi (pure, testée). */
+export function prioritizeCandidates(candidates: readonly Candidate[]): number[] {
+  const tier = (c: Candidate) => (c.sort_order < MAJOR_COMPETITION_MAX_SORT_ORDER ? 0 : 1);
+  return [...candidates]
+    .sort((a, b) => tier(a) - tier(b) || Date.parse(a.kickoff_at) - Date.parse(b.kickoff_at) || a.id - b.id)
+    .map((c) => c.id);
+}
+
+/** Matchs publiés, compétition active, non commencés, dans la fenêtre de génération, par priorité. */
+async function upcomingCandidates(ctx: SyncContext, windowHours: number) {
   const until = new Date(ctx.now.getTime() + windowHours * 3600 * 1000).toISOString();
   const { data, error } = await ctx.db
     .from("fixtures")
-    .select("id, kickoff_at, competitions!inner(is_active)")
+    .select("id, kickoff_at, competitions!inner(is_active, sort_order)")
     .eq("is_published", true)
     .eq("competitions.is_active", true)
     .in("status_short", ["NS", "TBD"])
     .gt("kickoff_at", ctx.now.toISOString())
     .lte("kickoff_at", until)
     .order("kickoff_at")
-    .limit(limit);
+    .limit(CANDIDATES_LIMIT);
   if (error) throw new Error(`matchs candidats : ${error.message}`);
-  return (data ?? []).map((row) => row.id);
+  return prioritizeCandidates((data ?? []).map((row) => ({ id: row.id, kickoff_at: row.kickoff_at, sort_order: row.competitions.sort_order })));
+}
+
+/** Lecture `fixture_id in (...)` découpée (URL PostgREST raisonnable). */
+async function fixtureIdsIn(ctx: SyncContext, table: "match_contexts" | "predictions", ids: number[]): Promise<Set<number>> {
+  const found = new Set<number>();
+  for (const batch of chunk(ids, 200)) {
+    const { data, error } = await ctx.db.from(table).select("fixture_id").in("fixture_id", batch);
+    if (error) throw new Error(`${table} : ${error.message}`);
+    for (const row of data ?? []) found.add(row.fixture_id);
+  }
+  return found;
 }
 
 // ----------------------------------------------------------------------------
@@ -44,15 +76,13 @@ async function upcomingCandidates(ctx: SyncContext, windowHours: number, limit: 
 // ----------------------------------------------------------------------------
 export async function buildContexts(ctx: SyncContext): Promise<void> {
   const windowHours = await predictionWindowHours(ctx);
-  const candidates = await upcomingCandidates(ctx, windowHours, 200);
+  const candidates = await upcomingCandidates(ctx, windowHours);
   if (candidates.length === 0) {
     ctx.details.pending = 0;
     return;
   }
 
-  const { data: existing, error } = await ctx.db.from("match_contexts").select("fixture_id").in("fixture_id", candidates);
-  if (error) throw new Error(`match_contexts : ${error.message}`);
-  const done = new Set((existing ?? []).map((row) => row.fixture_id));
+  const done = await fixtureIdsIn(ctx, "match_contexts", candidates);
   const todo = candidates.filter((id) => !done.has(id));
   ctx.details.pending = todo.length;
 
@@ -98,16 +128,12 @@ export async function generatePredictions(ctx: SyncContext): Promise<void> {
 
   // Matchs à venir avec dossier mais sans aucun pronostic.
   const windowHours = await predictionWindowHours(ctx);
-  const candidates = await upcomingCandidates(ctx, windowHours, 200);
+  const candidates = await upcomingCandidates(ctx, windowHours);
   if (candidates.length === 0) return;
-  const [contexts, predictions] = await Promise.all([
-    ctx.db.from("match_contexts").select("fixture_id").in("fixture_id", candidates),
-    ctx.db.from("predictions").select("fixture_id").in("fixture_id", candidates),
+  const [withContext, withPredictions] = await Promise.all([
+    fixtureIdsIn(ctx, "match_contexts", candidates),
+    fixtureIdsIn(ctx, "predictions", candidates),
   ]);
-  if (contexts.error) throw new Error(contexts.error.message);
-  if (predictions.error) throw new Error(predictions.error.message);
-  const withContext = new Set((contexts.data ?? []).map((r) => r.fixture_id));
-  const withPredictions = new Set((predictions.data ?? []).map((r) => r.fixture_id));
 
   const todo = candidates
     .filter((id) => withContext.has(id) && !withPredictions.has(id))

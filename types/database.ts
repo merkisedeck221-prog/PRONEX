@@ -275,6 +275,38 @@ export type Database = {
         }
         Relationships: []
       }
+      competition_sync_state: {
+        Row: {
+          competition_id: number
+          created_at: string
+          job: string
+          synced_at: string
+          updated_at: string
+        }
+        Insert: {
+          competition_id: number
+          created_at?: string
+          job: string
+          synced_at: string
+          updated_at?: string
+        }
+        Update: {
+          competition_id?: number
+          created_at?: string
+          job?: string
+          synced_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competition_sync_state_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       competitions: {
         Row: {
           api_league_id: number

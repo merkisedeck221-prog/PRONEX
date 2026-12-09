@@ -201,7 +201,7 @@ export class ApiFootballClient {
 
       const parsed = schema.safeParse(envelope.data.response);
       if (!parsed.success) {
-        throw new ApiFootballError(`Réponse inattendue pour ${endpoint} : ${parsed.error.issues[0]?.message ?? "format"}`, {
+        throw new ApiFootballError(`Réponse inattendue pour ${endpoint} : ${describeIssue(parsed.error.issues[0])}`, {
           endpoint,
         });
       }
@@ -214,4 +214,11 @@ export class ApiFootballClient {
     }
     throw lastError instanceof Error ? lastError : new ApiFootballError("Échec après plusieurs tentatives", { endpoint });
   }
+}
+
+/** Message lisible d'une erreur Zod, avec le chemin du champ fautif (ex. « 0.league.standings.0.3.rank »). */
+export function describeIssue(issue: { message: string; path: readonly PropertyKey[] } | undefined): string {
+  if (!issue) return "format";
+  const path = issue.path.map(String).join(".");
+  return path ? `${issue.message} (champ ${path})` : issue.message;
 }

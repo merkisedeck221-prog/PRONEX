@@ -9,7 +9,7 @@ import type { SyncContext, SyncJob } from "./runner";
 
 /**
  * sync-live (Supabase Cron chaque minute, lancé UNIQUEMENT si private.live_window_open()) :
- * UN appel /fixtures?live=<compétitions> → score, minute, buts et cartons rouges des
+ * UN appel /fixtures?live=all (filtré sur notre calendrier) → score, minute, buts et cartons rouges des
  * matchs en cours, copiés dans live_fixtures / live_events. Les matchs qui ne sont
  * plus en direct passent is_live = false (leur dernier état reste lisible).
  * N'écrit jamais dans public.fixtures (la résolution existante n'est pas touchée).
@@ -55,8 +55,11 @@ export async function syncLive(ctx: SyncContext): Promise<void> {
   ctx.details.candidates = refs.size;
   if (refs.size === 0) return; // aucun match en cours : aucun appel API
 
-  const leagues = [...new Set([...refs.values()].map((r) => r.competition_api_id))].sort((a, b) => a - b);
-  const result = await ctx.api.get("/fixtures", { live: leagues.join("-") }, z.array(liveFixtureItemSchema));
+  // `live=all` puis filtrage par notre calendrier : une liste de compétitions
+  // (`live=39-61-…`) est refusée par API-Football au-delà de quelques
+  // identifiants (« The Live field does not match… », 08/12/2026, 105 compétitions).
+  // Même coût : 1 appel.
+  const result = await ctx.api.get("/fixtures", { live: "all" }, z.array(liveFixtureItemSchema));
 
   const previous = new Map((liveRows ?? []).map((r) => [r.fixture_id, r]));
   const seen = new Set<number>();
