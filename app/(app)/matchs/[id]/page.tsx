@@ -93,19 +93,21 @@ export default async function FixturePage({ params }: PageProps<"/matchs/[id]">)
   // Existence et visibilité déjà vérifiées par la mise en page (404) ; lecture en cache.
   const fixture = (await getFixture(Number(id)))!;
   // Pronostics : rendu dynamique, propre à l'utilisateur, jamais mis en cache (section 11).
-  const [context, predictions, balance, windowHours] = await Promise.all([
+  const status = matchStatus(fixture.status_short);
+  const started = status.phase === "live" || status.phase === "finished";
+  // Toutes les lectures en une seule vague. L'offre de génération (lecture seule)
+  // est préparée en même temps pour un match à venir, puis ignorée si des
+  // pronostics existent déjà.
+  const [context, predictions, balance, windowHours, { refundOnCancel }, upcomingOffer] = await Promise.all([
     getFixtureContext(fixture.id),
     getFixturePredictions(fixture.id),
     getWalletBalance(user.id),
     predictionWindowHours(),
+    getPublicFlags(),
+    status.phase === "upcoming" ? getGenerationOffer(user.id, fixture.id, fixture.kickoff_at) : Promise.resolve(null),
   ]);
-  const { refundOnCancel } = await getPublicFlags();
-
-  const status = matchStatus(fixture.status_short);
-  const started = status.phase === "live" || status.phase === "finished";
   // Génération à la demande (lot 3) : seulement pour un match à venir sans pronostic publié.
-  const offer =
-    status.phase === "upcoming" && !(predictions && predictions.markets.length > 0) ? await getGenerationOffer(user.id, fixture.id, fixture.kickoff_at) : null;
+  const offer = predictions && predictions.markets.length > 0 ? null : upcomingOffer;
   const homeStanding = context?.home.standing ?? null;
   const awayStanding = context?.away.standing ?? null;
   const hasStandings = Boolean(homeStanding || awayStanding);
