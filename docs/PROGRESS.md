@@ -1398,7 +1398,7 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 
 ## Synchronisation à 105 compétitions (09/12/2026, demande du porteur)
 
-**Branche** : `claude/laughing-franklin-0mmobb` (contient la PR n° 55, branche `claude/matchs-liste-complete`). **Non fusionnée.**
+**Branche** : `claude/laughing-franklin-0mmobb` (contient la PR n° 55). **Fusionnée le 09/12/2026 avec l'accord du porteur** (PR n° 56, qui ferme aussi la n° 55).
 
 ### Ce qui a été fait
 
@@ -1415,3 +1415,9 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 
 - `build-contexts` : 10 dossiers par heure au plus (240 par jour) et `AI_DAILY_GENERATION_LIMIT = 60` : avec 105 compétitions, seuls les matchs prioritaires (grands championnats d'abord) seront analysés. Relever ces limites est une décision de coût.
 - Les coupes ajoutées ont un ordre d'affichage 131 à 137 et le Bénin 138 : juste après les compétitions de tête, hors du groupe prioritaire de l'IA.
+
+### Après la fusion (09/12/2026, 05:05 UTC)
+
+- `verify-competitions` exécutée en production : 8 appels, 8 compétitions confirmées par `/leagues` et activées — FA Cup (45), League Cup (48), Coupe de France (66), Copa del Rey (143), Coppa Italia (137), DFB Pokal (81), King's Cup saoudienne (504, saison 2027) et **Championnat National du Bénin (415, saison 2026) : API-Football couvre le Bénin**. Nom affiché corrigé en « Championnat National (Bénin) ».
+- `sync-fixtures` relancée : 113 compétitions traitées en une exécution (113 appels, 1 523 matchs). Matchs à venir : Bénin 18, Coupe de France 32, Copa del Rey 16, League Cup 4, Coppa Italia 2 ; FA Cup, DFB Pokal et King's Cup sans match dans les 14 prochains jours.
+- 113 compétitions actives, 113 lignes dans `competition_sync_state`.
