@@ -1461,8 +1461,8 @@ Plan validé : `/root/.claude/plans/foamy-riding-ocean.md` (écart documenté da
 - Mesures réelles : visibles dans `/admin/ia` (section Combiné) dès les premières générations. Aucune n'est encore possible en production, car le compte OpenAI n'a pas de crédit.
 
 ### Dettes et points d'attention
-- **Production** : les migrations `20261210090000_combos.sql` et `20261210100000_combo_settlement.sql` ne sont **pas appliquées** ; à faire avec l'accord du porteur. Ensuite, régénérer `types/database.ts`.
-- `types/database.ts` a été complété à la main pour les fonctions du Combiné : à régénérer après la migration de production.
+- **Production (09/12/2026, accord du porteur)** : `20261210090000_combos.sql` puis `20261210100000_combo_settlement.sql` appliquées sur `pronostics` (`pgeytactmugqskdzsxnw`) après vérification des prérequis. Contrôles : RLS active sur les 6 tables, réglages par défaut (6 / +2 / 3, 2 à 8 matchs, −10 % dès 4), Illimité 60 matchs et 20 régénérations par jour (lots existants compris), fonctions du moteur et de la résolution refusées à `anon` / `authenticated`, aucune écriture directe, `settle_combo_legs` sans effet (aucun combiné). Advisors : uniquement les entrées attendues (fonctions utilisateur protégées par `auth.uid()`, cache serveur sans politique).
+- `types/database.ts` comparé aux types générés depuis la production : mêmes déclarations pour le Combiné (seule la mise en forme diffère), aucune modification nécessaire.
 - Annulation : `supabase/rollbacks/20261210090000_combos_down.sql` et `20261210100000_combo_settlement_down.sql`.
 - Ajouter un match à un combiné existant passe par le panier, puis « Ajouter à ce combiné » sur la page du combiné.
 - L'analyse globale affichée après une régénération partielle est recalculée par le code ; le texte de l'IA n'est montré que s'il décrit exactement la dernière version complète.
