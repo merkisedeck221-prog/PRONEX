@@ -1467,3 +1467,41 @@ Plan validé : `/root/.claude/plans/foamy-riding-ocean.md` (écart documenté da
 - Ajouter un match à un combiné existant passe par le panier, puis « Ajouter à ce combiné » sur la page du combiné.
 - L'analyse globale affichée après une régénération partielle est recalculée par le code ; le texte de l'IA n'est montré que s'il décrit exactement la dernière version complète.
 
+
+## Navigation rapide (09/12/2026, demande du porteur)
+
+Demande : « la navigation utilisateur et administrateur doit être rapide, ça doit vite charger ». Branche `claude/laughing-franklin-0mmobb`, un commit par étape.
+
+### Ce qui a été fait
+1. **Session vérifiée localement** (`lib/auth/session.ts`) : `getClaims()` vérifie la signature du jeton (clé publique ES256 en cache) au lieu d'un appel au serveur d'authentification à chaque page. Contrôle admin : profil et `is_admin()` en parallèle, une seule fois par requête (`cache()`). Tests : `lib/auth/session.test.ts` (11 cas : jeton invalide, anonyme, profil supprimé, simple utilisateur 404, suspendu 404, admin sans double authentification → `/securite-admin`).
+2. **Écrans de chargement préchargés** : `loading.tsx` ajoutés sur les listes qui n'en avaient pas (combinés, direct, coupons live, recharge, reçus, tableau admin, matchs et utilisateurs admin), pages déplacées dans des groupes de routes (`(liste)`, `(direct)`, `(offres)`, `(tableau)`). Next.js précharge ces squelettes avec les liens : l'écran change dès le clic. Aucun squelette sur une page `[id]` qui appelle `notFound()` (vrais 404 conservés, vérifié : 8 pages `[id]` → 404). Test `tests/loading-placement.test.ts` renforcé (2ᵉ règle : pas de `loading.tsx` à côté d'une page qui appelle `notFound()`, sauf si le layout fait le contrôle avant).
+3. **Barre de progression** citron en haut de l'écran dès le clic (`components/layout/navigation-progress.tsx`, `app/layout.tsx`), sans script en ligne (CSP inchangée).
+4. **Cache du navigateur 30 s** (`experimental.staleTimes.dynamic` dans `next.config.ts`) : revenir sur une page vue il y a moins de 30 s est instantané. Cache propre au navigateur de l'utilisateur, jamais côté serveur (règle n° 8 respectée). Vidé après chaque action qui change le solde ou un contenu : `refreshAllPagesAction()` (`lib/navigation/`) après un déblocage, une génération, une recharge, la double authentification admin ; les actions qui appellent déjà `revalidatePath` le vident aussi.
+5. **Lectures en une seule vague** : fiche match (drapeaux, offre de génération en parallèle), admin matchs, admin pronostics.
+
+### Mesures (serveur de production local, base de test, ~220 ms aller-retour vers la base ; meilleur de 3 passages)
+
+| Page | Avant | Après | Vagues avant → après |
+|---|---|---|---|
+| /tableau-de-bord | 698 ms | 515 ms | 3 → 2 |
+| /competitions | 481 ms | 364 ms | 3 → 2 |
+| /live | 501 ms | 363 ms | 3 → 2 |
+| /mes-pronostics | 488 ms | 350 ms | 3 → 2 |
+| /portefeuille | 565 ms | 454 ms | 3 → 2 |
+| /recharger | 494 ms | 367 ms | 3 → 2 |
+| /matchs (300 matchs) | 639 ms | 720 ms | 3 → 3 (liste volumineuse, voir dettes) |
+| /admin | 909 ms | 536 ms | 3 → 2 (27 → 25 appels) |
+| /admin/pronostics | 953 ms | 515 ms | 6 → 3 |
+| /admin/ia | 792 ms | 492 ms | 5 → 3 |
+| /admin/matchs | 726 ms | 542 ms | 5 → 3 |
+| /admin/utilisateurs | 583 ms | 325 ms | 4 → 2 |
+| /admin/transactions | 599 ms | 315 ms | 4 → 2 |
+
+- Appels au serveur d'authentification par page : 1 → 0.
+- Navigation dans le navigateur (téléphone simulé) : squelette affiché 80 à 110 ms après le clic ; retour sur une page vue récemment : 80 à 95 ms ; aucune erreur de console.
+- En production (Vercel dub1 et Supabase eu-west-1 voisins, ~2 ms aller-retour), chaque vague coûte beaucoup moins : le gain principal y est le squelette immédiat et le cache de 30 s.
+
+### Écarts, dettes et points d'attention
+- **Session révoquée ailleurs** : avec `getClaims()`, une déconnexion faite sur un autre appareil reste valable au niveau des pages jusqu'à l'expiration du jeton (1 h par défaut). La base (RLS) acceptait déjà ces jetons avant ; la suspension d'un compte reste contrôlée à chaque page via le profil.
+- **/matchs** : la période par défaut (7 jours, réglage `fixtures_window_days`, RG-F2-4) peut afficher jusqu'à 300 matchs (page d'environ 1,2 Mo). La raccourcir est une décision du porteur.
+- Advisors de performance (production) : seulement des notes mineures (8 clés étrangères sans index sur de petites tables, 2 index en double). Aucun impact mesurable sur les pages : aucune migration.

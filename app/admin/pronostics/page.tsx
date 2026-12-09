@@ -29,10 +29,6 @@ export default async function AdminPredictionsPage({ searchParams }: PageProps<"
   const page = parsePageParam(params.page);
 
   const supabase = await createClient();
-  const [{ data: markets }, { data: competitions }] = await Promise.all([
-    supabase.from("markets").select("code, label").order("sort_order"),
-    supabase.from("competitions").select("id, name").order("name"),
-  ]);
 
   // Même filtre pour la liste et pour le taux de réussite.
   const filtered = (select: string, options?: { count: "exact"; head?: boolean }) => {
@@ -51,7 +47,10 @@ export default async function AdminPredictionsPage({ searchParams }: PageProps<"
     { count: "exact" },
   );
   if (result !== "tous") listQuery = listQuery.eq("result", result);
-  const [list, won, lost] = await Promise.all([
+  // Filtres (marchés, compétitions), liste et compteurs : une seule vague de requêtes.
+  const [{ data: markets }, { data: competitions }, list, won, lost] = await Promise.all([
+    supabase.from("markets").select("code, label").order("sort_order"),
+    supabase.from("competitions").select("id, name").order("name"),
     listQuery.order("created_at", { ascending: false }).range(from, to),
     result === "tous" || result === "won" ? filtered(`id, ${fixtureJoin}`, { count: "exact", head: true }).eq("result", "won") : Promise.resolve({ count: 0 }),
     result === "tous" || result === "lost" ? filtered(`id, ${fixtureJoin}`, { count: "exact", head: true }).eq("result", "lost") : Promise.resolve({ count: 0 }),

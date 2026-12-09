@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -25,6 +25,25 @@ describe("placement des loading.tsx (vrais statuts 404)", () => {
     const offenders = loadingFiles(app).filter((file) => {
       const dir = join(file, "..");
       return readdirSync(dir).some((name) => /^\[.+\]$/.test(name) && statSync(join(dir, name)).isDirectory());
+    });
+    expect(offenders.map((f) => relative(process.cwd(), f))).toEqual([]);
+  });
+
+  it("aucun loading.tsx à côté d'une page qui appelle notFound()", () => {
+    // La page est rendue DANS la frontière Suspense du loading.tsx voisin :
+    // son notFound() arriverait après l'envoi du 200. (Un layout du même
+    // segment est rendu avant la frontière : il peut appeler notFound().)
+    const app = join(process.cwd(), "app");
+    const offenders = loadingFiles(app).filter((file) => {
+      const callsNotFound = (name: string) => {
+        try {
+          return /\bnotFound\(\)/.test(readFileSync(join(file, "..", name), "utf8"));
+        } catch {
+          return false;
+        }
+      };
+      // Accepté si le layout du segment fait le même contrôle avant la frontière.
+      return callsNotFound("page.tsx") && !callsNotFound("layout.tsx");
     });
     expect(offenders.map((f) => relative(process.cwd(), f))).toEqual([]);
   });

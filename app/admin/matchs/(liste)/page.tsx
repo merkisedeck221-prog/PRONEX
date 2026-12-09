@@ -31,7 +31,8 @@ export default async function AdminFixturesPage({ searchParams }: PageProps<"/ad
   const search = parseSearch(params.q);
 
   const supabase = await createClient();
-  const { data: competitions } = await supabase.from("competitions").select("id, name").order("name");
+  // Liste des compétitions (filtre) lancée en même temps que les matchs.
+  const competitionsQuery = supabase.from("competitions").select("id, name").order("name");
 
   const range = fixturePeriodRange(period);
   let query = supabase
@@ -45,7 +46,7 @@ export default async function AdminFixturesPage({ searchParams }: PageProps<"/ad
   const statuses = statusesFor(status);
   if (statuses) query = query.in("status_short", [...statuses]);
   if (published !== "tous") query = query.eq("is_published", published === "publies");
-  const { data: fixtures, error } = await query;
+  const [{ data: competitions }, { data: fixtures, error }] = await Promise.all([competitionsQuery, query]);
   if (error) throw new Error(error.message);
 
   const searched = (fixtures ?? []).filter((f) => matchesSearch(search, [f.home.name, f.away.name, f.competition?.name]));

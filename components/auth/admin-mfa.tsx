@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ShieldCheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { refreshAllPagesAction } from "@/lib/navigation/actions";
 import { createClient } from "@/lib/supabase/client";
 
 /**
@@ -71,6 +72,8 @@ export function AdminMfaPanel({ mode, next }: { mode: "enroll" | "verify" | "ok"
       setError("Code incorrect ou expiré. Utilisez le code actuellement affiché par l'application.");
       return;
     }
+    // Session passée en aal2 : oublier les pages gardées en mémoire (rendues avant la validation).
+    await refreshAllPagesAction().catch(() => undefined);
     router.replace(next);
     router.refresh();
   }
