@@ -41,7 +41,7 @@ export const PLANNED_CUPS: readonly PlannedCompetition[] = [
 ];
 
 /** Championnat du Bénin : identifiant inconnu à l'avance, recherché par pays. */
-export const BENIN = { country: "Benin", displayName: "Ligue Pro (Bénin)", sortOrder: 138 } as const;
+export const BENIN = { country: "Benin", displayName: "Championnat National (Bénin)", sortOrder: 138 } as const;
 
 function normalize(value: string): string {
   return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
