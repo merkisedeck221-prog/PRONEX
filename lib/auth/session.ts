@@ -49,17 +49,23 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     return null;
   }
 
-  let user;
+  let user: { id: string; email: string };
   try {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) return null;
-    user = data.user;
+    // getClaims() vérifie la SIGNATURE du jeton (clé asymétrique ES256 du projet,
+    // clés publiques gardées en mémoire par la bibliothèque) et son expiration,
+    // sans aller-retour vers Supabase Auth (performance, 09/12/2026). Si le projet
+    // revenait à une clé symétrique, la bibliothèque repasse d'elle-même par getUser().
+    const { data, error } = await supabase.auth.getClaims();
+    const claims = data?.claims;
+    if (error || !claims?.sub || claims.role !== "authenticated") return null;
+    user = { id: claims.sub, email: typeof claims.email === "string" ? claims.email : "" };
   } catch (error) {
     // Cookie de session illisible ou corrompu : traité comme une session absente.
     console.error("[auth] Session illisible :", (error as Error).message);
     return null;
   }
 
+  // Le profil confirme que le compte existe toujours (et porte rôle et suspension).
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("*")
@@ -70,7 +76,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     return null;
   }
 
-  return { id: user.id, email: user.email ?? "", profile };
+  return { id: user.id, email: user.email, profile };
 });
 
 /** Chemin demandé par le navigateur (posé par proxy.ts), pour revenir après connexion. */
@@ -116,16 +122,25 @@ export async function getAdminMfaState(): Promise<"enroll" | "verify" | "ok"> {
  * par un code est envoyé vers /securite-admin (activation ou saisie du code).
  */
 export async function requireAdmin(): Promise<CurrentUser> {
-  const user = await getCurrentUser();
+  const { user, isAdmin } = await adminCheck();
   if (!user) notFound();
   if (user.profile.role !== "admin" || user.profile.is_banned) notFound();
+  if (isAdmin) return user;
 
+  // is_admin() exige une session « aal2 » : sans elle, on propose la double authentification.
   const mfa = await getAdminMfaState();
   if (mfa !== "ok") redirect(`${ADMIN_MFA_PATH}?next=${encodeURIComponent((await getRequestedPath()) ?? "/admin")}`);
-
-  const supabase = await createClient();
-  const { data: isAdmin, error } = await supabase.rpc("is_admin");
-  if (error || isAdmin !== true) notFound();
-
-  return user;
+  notFound();
 }
+
+/**
+ * Profil et verdict SQL is_admin() lancés EN PARALLÈLE (performance, 09/12/2026),
+ * une seule fois par requête (React cache : la mise en page et la page partagent
+ * le résultat, jamais d'une requête à l'autre). is_admin() vérifie à lui seul rôle,
+ * suspension et niveau aal2 de la session : c'est lui qui décide.
+ */
+const adminCheck = cache(async (): Promise<{ user: CurrentUser | null; isAdmin: boolean }> => {
+  const supabase = await createClient();
+  const [user, rpc] = await Promise.all([getCurrentUser(), supabase.rpc("is_admin")]);
+  return { user, isAdmin: !rpc.error && rpc.data === true };
+});
