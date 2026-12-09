@@ -23,6 +23,8 @@ type Props = {
   plans: LandingData["plans"];
   pricing: LandingData["pricing"];
   competitions: LandingData["competitions"];
+  /** Nombre réel de compétitions actives (0 si illisible). */
+  competitionCount: number;
 };
 
 const ARROW = (
@@ -160,14 +162,24 @@ const STEPS: [string, string][] = [
   ["Suivez les résultats", "Retrouvez vos pronostics, leur statut et les performances. Gagné, perdu ou annulé : vérifié automatiquement après le match."],
 ];
 
-/* Nom, pays et identifiant API-Football (logo de repli si la base n'en fournit pas). */
+/* Nom, pays et identifiant API-Football (logo de repli si la base n'en fournit pas).
+   Les 5 premières : bandeau de l'en-tête. Les suivantes (mise à jour du 09/12/2026) :
+   carrousel « Compétitions », affichées seulement si elles sont actives en base. */
 const COMPETITIONS: [string, string, number][] = [
   ["Premier League", "Angleterre", 39],
   ["LaLiga", "Espagne", 140],
   ["Serie A", "Italie", 135],
   ["Bundesliga", "Allemagne", 78],
   ["Ligue 1", "France", 61],
+  ["Ligue des champions", "Europe", 2],
+  ["Ligue Europa", "Europe", 3],
+  ["Ligue des champions CAF", "Afrique", 12],
+  ["Saudi Pro League", "Arabie saoudite", 307],
+  ["Championnat National", "Bénin", 415],
+  ["Botola Pro", "Maroc", 200],
+  ["Süper Lig", "Turquie", 203],
 ];
+const HERO_COMPETITIONS = 5;
 
 function Pill({ children }: { children: ReactNode }) {
   return <span className="pill-tag">{children}</span>;
@@ -184,12 +196,96 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 /* Photo de fond de chaque type de pronostic (5 photos générées, en alternance). */
 const MARKET_PHOTOS = [IMG.hero, IMG.sprint, IMG.aerial, IMG.net, IMG.cta];
 
-export function PronexLanding({ marketCodes, plans, competitions }: Props) {
-  const comps = COMPETITIONS.map(([name, country, apiId]) => ({
-    name,
-    country,
-    logo: competitions.find((c) => norm(c.name) === norm(name))?.logo_url ?? `https://media.api-sports.io/football/leagues/${apiId}.png`,
-  }));
+/* Section Live (09/12/2026) : présentation du module Live réservé aux membres.
+   Le tableau est un EXEMPLE affiché comme tel (équipes génériques) : les scores
+   réels ne sont lisibles qu'une fois connecté, aucune donnée n'est inventée. */
+const LIVE_FEATURES: [string, string][] = [
+  ["Scores et événements en direct", "Buts, cartons et minute de jeu actualisés pendant le match, avec l'alerte « BUT ! »."],
+  ["Coupons live", "Résultat, double chance, total de buts, les deux équipes marquent : une probabilité calculée à partir du score, de la minute et des statistiques du match."],
+  ["Combiné multi-matchs", "Associez des matchs avant le coup d'envoi et des matchs en direct, avec une analyse globale du combiné."],
+];
+const LIVE_LINES: [string, number][] = [
+  ["Double chance · Équipe A ou nul", 86],
+  ["Total de buts · Plus de 2,5", 74],
+  ["Les deux équipes marquent · Oui", 61],
+];
+
+function LiveSection() {
+  return (
+    <section className="live" id="live" aria-labelledby="live-titre">
+      <div className="wrap live-grid">
+        <div className="live-copy" data-a="up">
+          <Pill>Live</Pill>
+          <h2 className="h2" id="live-titre">Le match en direct, analysé minute par minute.</h2>
+          <p className="live-lead">
+            Suivez les rencontres en cours et obtenez des pronostics live qui tiennent compte de ce qui se passe sur le terrain.
+          </p>
+          <ul className="live-list">
+            {LIVE_FEATURES.map(([t, d]) => (
+              <li key={t}>
+                <svg width="20" height="20" viewBox="0 0 16 16" aria-hidden><circle cx="8" cy="8" r="8" fill="#c9f13e" /><path d="M4.5 8.2l2.2 2.2 4.8-4.8" stroke="#000" strokeWidth="1.6" fill="none" /></svg>
+                <div><b>{t}</b><span>{d}</span></div>
+              </li>
+            ))}
+          </ul>
+          <div className="live-ctas">
+            <Link className="btn btn-lime" href="/inscription">Créer mon compte <span className="dot">{ARROW}</span></Link>
+            <Link className="live-login" href={`/connexion?next=${encodeURIComponent("/live")}`}>J&apos;ai déjà un compte</Link>
+          </div>
+          <p className="live-note">Réservé aux membres de 18 ans et plus. Une probabilité n&apos;est pas une certitude : aucun gain garanti.</p>
+        </div>
+
+        <div className="live-board" data-a="scale" aria-label="Exemple d'écran Live">
+          <div className="live-top">
+            <span className="live-badge"><i aria-hidden />EN DIRECT</span>
+            <span className="live-ex">Exemple</span>
+          </div>
+          <div className="live-score">
+            <div className="live-team"><span className="live-crest" aria-hidden>A</span><span>Équipe A</span></div>
+            <div className="live-mid">
+              <b>2<em>–</em>1</b>
+              <span className="live-min">67&apos;</span>
+            </div>
+            <div className="live-team"><span className="live-crest b" aria-hidden>B</span><span>Équipe B</span></div>
+          </div>
+          <div className="live-goal" aria-hidden>BUT&nbsp;!</div>
+          <ol className="live-events">
+            <li><span>23&apos;</span>But · Équipe A</li>
+            <li><span>51&apos;</span>But · Équipe B</li>
+            <li><span>64&apos;</span>But · Équipe A</li>
+          </ol>
+          <div className="live-coupon">
+            <p className="live-k">Coupon live</p>
+            {LIVE_LINES.map(([label, pct]) => (
+              <div key={label} className="live-line">
+                <div className="live-line-t"><span>{label}</span><b>{pct}&nbsp;%</b></div>
+                <div className="live-bar"><i style={{ width: `${pct}%` }} /></div>
+              </div>
+            ))}
+            <p className="live-foot">Probabilités calculées par le modèle PRONEX à partir du score, de la minute et des statistiques.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function PronexLanding({ marketCodes, plans, competitions, competitionCount }: Props) {
+  const allComps = COMPETITIONS.map(([name, country, apiId], i) => {
+    const db = competitions.find((c) => c.api_league_id === apiId) ?? competitions.find((c) => norm(c.name) === norm(name));
+    return {
+      name,
+      country,
+      hero: i < HERO_COMPETITIONS,
+      // Liste illisible (erreur) : on garde l'affichage d'origine plutôt qu'une section vide.
+      active: competitions.length === 0 || Boolean(db),
+      logo: db?.logo_url ?? `https://media.api-sports.io/football/leagues/${apiId}.png`,
+    };
+  });
+  const heroComps = allComps.filter((c) => c.hero);
+  // Moins de 5 compétitions retenues (base incomplète) : carrousel d'origine (5 championnats).
+  const activeComps = allComps.filter((c) => c.active);
+  const comps = activeComps.length >= HERO_COMPETITIONS ? activeComps : heroComps;
   useReveal();
 
   const markets = MARKET_CARDS.filter((m) => marketCodes.length === 0 || marketCodes.includes(m.code));
@@ -200,7 +296,7 @@ export function PronexLanding({ marketCodes, plans, competitions }: Props) {
   const mk = useLoop(markets.length, mkTrack);
   /* Compétitions */
   const coTrack = useRef<HTMLDivElement>(null);
-  const co = useLoop(COMPETITIONS.length, coTrack);
+  const co = useLoop(comps.length, coTrack);
 
   /* Étapes */
   const [step, setStep] = useState(0);
@@ -283,7 +379,7 @@ export function PronexLanding({ marketCodes, plans, competitions }: Props) {
         </nav>
         <div className="hero-in">
           <div className="hero-avatars hero-anim">
-            {comps.map((c, i) => (
+            {heroComps.map((c, i) => (
               <span key={c.name} className="lg-item">
                 {i > 0 ? <i /> : null}
                 <span className="lg-dot"><LeagueLogo src={c.logo} name="" size={18} /></span>
@@ -357,7 +453,11 @@ export function PronexLanding({ marketCodes, plans, competitions }: Props) {
             <h3>PRONEX en quelques chiffres</h3>
             <div className="nums">
               <div><b data-count={marketCount}>0</b><span>Types de pronostics</span></div>
-              <div><b data-count={5}>0</b><span>Grands championnats</span></div>
+              {competitionCount > 0 ? (
+                <div><b data-count={competitionCount}>0</b><span>{competitionCount > 1 ? "Compétitions couvertes" : "Compétition couverte"}</span></div>
+              ) : (
+                <div><b data-count={5}>0</b><span>Grands championnats</span></div>
+              )}
               <div><b data-count={48} data-suffix={" h"}>0&nbsp;h</b><span>Fenêtre d&apos;analyse avant le match</span></div>
               <div><b data-count={100} data-suffix={" %"}>0&nbsp;%</b><span>Des pronostics vérifiés</span></div>
             </div>
@@ -465,11 +565,16 @@ export function PronexLanding({ marketCodes, plans, competitions }: Props) {
         <section className="coaches" id="competitions" aria-labelledby="competitions-titre">
           <div className="wrap">
             <div data-a="up56"><Pill>Compétitions</Pill><h2 className="h2" id="competitions-titre">Les plus grands championnats.</h2></div>
+            {competitionCount > 0 ? (
+              <p className="co-sub" data-a="up">
+                {competitionCount} {competitionCount > 1 ? "compétitions couvertes" : "compétition couverte"}&nbsp;: les grands championnats européens, les coupes d&apos;Europe et d&apos;Afrique, la Saudi Pro League, le Championnat National du Bénin et des championnats du monde entier.
+              </p>
+            ) : null}
             <div className="co-view" data-a="up">
               <div className="co-track" ref={coTrack} style={co.style} onTransitionEnd={co.onEnd}>
                 {[...comps, ...comps, ...comps].map((comp, i) => (
-                  <article key={i} className="coach ph has-img" aria-hidden={i < COMPETITIONS.length || i >= COMPETITIONS.length * 2}>
-                    <Photo src={[IMG.sprint, IMG.aerial, IMG.net, IMG.hero, IMG.cta][i % COMPETITIONS.length]} sizes="(min-width: 1140px) 373px, 300px" />
+                  <article key={i} className="coach ph has-img" aria-hidden={i < comps.length || i >= comps.length * 2}>
+                    <Photo src={[IMG.sprint, IMG.aerial, IMG.net, IMG.hero, IMG.cta][(i % comps.length) % 5]} sizes="(min-width: 1140px) 373px, 300px" />
                     <i className="shade" aria-hidden />
                     <span className="country">{comp.country}</span>
                     {comp.logo ? <span className="lg-tile"><LeagueLogo src={comp.logo} name={`Logo ${comp.name}`} size={72} /></span> : null}
@@ -484,6 +589,9 @@ export function PronexLanding({ marketCodes, plans, competitions }: Props) {
             </div>
           </div>
         </section>
+
+        {/* ================= LIVE ================= */}
+        <LiveSection />
 
         {/* ================= TARIFS ================= */}
         <section className="pricing" id="tarifs" aria-labelledby="tarifs-titre">
