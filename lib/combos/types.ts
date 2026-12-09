@@ -69,6 +69,8 @@ export interface StoredLeg {
 }
 
 export type ComboEvent =
+  /** Même clé d'idempotence déjà utilisée (double clic, reconnexion) : relire la version, rien n'est débité deux fois. */
+  | { type: "resume"; versionId: string; status: string }
   | { type: "version"; versionId: string; legs: { legId: string; fixtureId: number; mode: string; status: string }[] }
   | { type: "leg_started"; legId: string; fixtureId: number }
   | { type: "leg_done"; legId: string; fixtureId: number; cacheHit: boolean; latencyMs: number; leg: StoredLeg }

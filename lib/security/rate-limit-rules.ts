@@ -26,6 +26,11 @@ export const RATE_LIMITS = {
   subscription_start_user: { max: 10, windowSeconds: 60 * 60 },
   /** Générations de coupons live (module Live) par compte : appels API-Football et OpenAI. */
   live_generate_user: { max: 40, windowSeconds: 60 * 60 },
+  /** Combiné : générations complètes et régénérations par compte (la base impose aussi un délai par match). */
+  combo_generate_user: { max: 30, windowSeconds: 60 * 60 },
+  combo_regen_user: { max: 60, windowSeconds: 60 * 60 },
+  /** Combiné : création, ajout / retrait de matchs, marché imposé, archivage. */
+  combo_manage_user: { max: 300, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, { max: number; windowSeconds: number }>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;
