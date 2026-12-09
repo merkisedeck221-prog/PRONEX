@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { ApiFootballClient, ApiFootballError, BudgetExceededError, BudgetGuard, type BudgetStore } from "./client";
+import { ApiFootballClient, ApiFootballError, BudgetExceededError, BudgetGuard, describeIssue, type BudgetStore } from "./client";
 import { fixtureItemSchema, leagueItemSchema } from "./schemas";
 
 const recorded = (file: string) => readFileSync(`tests/fixtures/api-football/${file}`, "utf8");
@@ -137,5 +137,15 @@ describe("appels et erreurs", () => {
     const client = makeClient(fetchImpl, memoryStore());
     await expect(client.get("/leagues", { id: 39 }, z.array(leagueItemSchema))).rejects.toThrow(/HTTP 403/);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("describeIssue", () => {
+  it("indique le champ fautif dans le message d'erreur", () => {
+    expect(describeIssue({ message: "Invalid input: expected number, received null", path: [0, "league", "standings", 0, 3, "rank"] })).toBe(
+      "Invalid input: expected number, received null (champ 0.league.standings.0.3.rank)",
+    );
+    expect(describeIssue({ message: "x", path: [] })).toBe("x");
+    expect(describeIssue(undefined)).toBe("format");
   });
 });

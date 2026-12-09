@@ -124,22 +124,25 @@ const standingStatsSchema = z.object({
   goals: z.object({ for: nullableNumber, against: nullableNumber }).partial().nullish(),
 });
 
+// Certaines compétitions (ex. Ligue 1 tunisienne, 08/12/2026) renvoient des
+// valeurs nulles : rang null (remplacé par la position dans le groupe) ou
+// équipe sans identifiant (ligne ignorée). Voir standingRowsFromApi().
 export const standingRowSchema = z.object({
-  rank: z.number(),
-  team: z.object({ id: z.number(), name: z.string(), logo: nullableString }),
+  rank: nullableNumber,
+  team: z.object({ id: nullableNumber, name: nullableString, logo: nullableString }),
   points: nullableNumber,
   goalsDiff: nullableNumber,
   group: nullableString,
   form: nullableString,
-  all: standingStatsSchema,
+  all: standingStatsSchema.nullish(),
 });
 export type StandingRow = z.infer<typeof standingRowSchema>;
 
 export const standingsItemSchema = z.object({
   league: z.object({
-    id: z.number(),
-    season: z.number(),
-    standings: z.array(z.array(standingRowSchema)).default([]),
+    id: nullableNumber,
+    season: nullableNumber,
+    standings: z.array(z.array(standingRowSchema).nullish()).nullish(),
   }),
 });
 export type StandingsItem = z.infer<typeof standingsItemSchema>;

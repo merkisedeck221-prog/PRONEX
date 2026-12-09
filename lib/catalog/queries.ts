@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { FINISHED_STATUSES, NOT_PLAYED_STATUSES } from "@/lib/api-football/convert";
+import { chunk, FINISHED_STATUSES, NOT_PLAYED_STATUSES } from "@/lib/api-football/convert";
 import { createClient } from "@/lib/supabase/server";
 import { fixtureContextSchema, type FixtureContext } from "./context";
 
@@ -123,7 +123,7 @@ export async function getStandings(competitionId: number, season: number | null)
   return data ?? [];
 }
 
-/** Matchs d'une période, éventuellement filtrés par compétition (300 au plus). */
+/** Matchs d'une période, éventuellement filtrés par compétition (1 000 au plus, plafond PostgREST). */
 export async function listFixtures(range: { from: Date; to: Date }, competitionId?: number) {
   const supabase = await createClient();
   let query = supabase
@@ -132,7 +132,7 @@ export async function listFixtures(range: { from: Date; to: Date }, competitionI
     .gte("kickoff_at", range.from.toISOString())
     .lt("kickoff_at", range.to.toISOString())
     .order("kickoff_at")
-    .limit(300);
+    .limit(1000);
   if (competitionId) query = query.eq("competition_id", competitionId);
   const { data, error } = await query;
   if (error) throw new Error(`matchs : ${error.message}`);
@@ -148,12 +148,16 @@ export type FixtureListItem = Awaited<ReturnType<typeof listFixtures>>[number];
 export async function getPredictionFlags(fixtureIds: number[]): Promise<Set<number>> {
   if (fixtureIds.length === 0) return new Set();
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("fixtures_with_prediction_flag", { p_fixture_ids: fixtureIds.slice(0, 500) });
-  if (error) {
-    console.error("[catalogue] pastilles indisponibles :", error.message);
-    return new Set();
+  // La fonction SQL traite 500 matchs au plus par appel : une longue liste est découpée.
+  const results = await Promise.all(
+    chunk(fixtureIds, 500).map((ids) => supabase.rpc("fixtures_with_prediction_flag", { p_fixture_ids: ids })),
+  );
+  const flags = new Set<number>();
+  for (const { data, error } of results) {
+    if (error) console.error("[catalogue] pastilles indisponibles :", error.message);
+    for (const row of data ?? []) if (row.has_prediction) flags.add(row.fixture_id);
   }
-  return new Set((data ?? []).filter((row) => row.has_prediction).map((row) => row.fixture_id));
+  return flags;
 }
 
 /** Fiche match (null si inexistant, non publié ou compétition inactive → 404). */

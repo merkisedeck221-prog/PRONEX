@@ -11,6 +11,7 @@ import {
   leagueToCompetitionUpdate,
   normalizeForm,
   slugify,
+  standingRowsFromApi,
   standingToRow,
   teamRefToRow,
 } from "./convert";
@@ -101,7 +102,7 @@ describe("fixtures → fixtures", () => {
 
 describe("standings → standings", () => {
   it("convertit une ligne de classement", () => {
-    const row = standings[0].league.standings[0][0];
+    const row = standingRowsFromApi(standings).rows[0];
     expect(standingToRow(row, { competitionId: 7, teamId: 100, season: 2026, groupName: row.group ?? "" })).toEqual({
       competition_id: 7,
       season: 2026,
@@ -117,6 +118,31 @@ describe("standings → standings", () => {
       goals_against: 8,
       form: "WWDWW",
     });
+  });
+
+  it("accepte les valeurs nulles (Ligue 1 tunisienne) : rang = position, équipe sans identifiant ignorée", () => {
+    const raw = [
+      {
+        league: {
+          id: 202,
+          season: null,
+          standings: [
+            [
+              { rank: null, team: { id: 980, name: "Espérance", logo: null }, points: 30, goalsDiff: null, group: null, form: null, all: { played: 12, win: null, draw: 3, lose: 0, goals: { for: null, against: 8 } } },
+              { rank: null, team: { id: null, name: null, logo: null }, points: null, goalsDiff: null, group: null, form: null, all: null },
+              { rank: 3, team: { id: 981, name: "Club Africain", logo: null }, points: null, goalsDiff: null, group: "Groupe A", form: null, all: null },
+            ],
+            null,
+          ],
+        },
+      },
+    ];
+    const parsed = z.array(standingsItemSchema).parse(raw);
+    const { rows, skipped } = standingRowsFromApi(parsed);
+    expect(skipped).toBe(1);
+    expect(rows.map((r) => [r.team.id, r.rank])).toEqual([[980, 1], [981, 3]]);
+    expect(standingToRow(rows[1], { competitionId: 1, teamId: 2, season: 2026, groupName: "" })).toMatchObject({ rank: 3, points: 0, played: 0, won: 0 });
+    expect(standingToRow(rows[0], { competitionId: 1, teamId: 2, season: 2026, groupName: "" })).toMatchObject({ won: 0, goals_for: 0, goals_against: 8 });
   });
 
   it("nettoie la forme pour respecter la contrainte de la table", () => {

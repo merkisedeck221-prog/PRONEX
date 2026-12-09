@@ -1,5 +1,5 @@
 import type { TablesInsert } from "@/types/database";
-import type { Coverage, FixtureItem, LeagueItem, StandingRow, TeamItem } from "./schemas";
+import type { Coverage, FixtureItem, LeagueItem, StandingRow, StandingsItem, TeamItem } from "./schemas";
 
 /**
  * Conversion des réponses API-Football vers nos tables (fonctions pures,
@@ -120,8 +120,40 @@ export function normalizeForm(form: string | null | undefined): string | null {
   return cleaned || null;
 }
 
+/** Ligne de classement exploitable : rang connu, équipe identifiée. */
+export type ValidStandingRow = Omit<StandingRow, "rank" | "team"> & {
+  rank: number;
+  team: { id: number; name: string; logo?: string | null };
+};
+
+/**
+ * Aplatit la réponse /standings en lignes exploitables. Une valeur nulle ne
+ * fait plus échouer toute la compétition : rang null → position dans son
+ * groupe, équipe sans identifiant → ligne ignorée (comptée dans `skipped`).
+ */
+export function standingRowsFromApi(items: readonly StandingsItem[]): { rows: ValidStandingRow[]; skipped: number } {
+  const rows: ValidStandingRow[] = [];
+  let skipped = 0;
+  for (const item of items) {
+    for (const group of item.league.standings ?? []) {
+      (group ?? []).forEach((row, index) => {
+        if (typeof row.team.id !== "number") {
+          skipped += 1;
+          return;
+        }
+        rows.push({
+          ...row,
+          rank: typeof row.rank === "number" ? row.rank : index + 1,
+          team: { id: row.team.id, name: row.team.name ?? `Équipe ${row.team.id}`, logo: row.team.logo },
+        });
+      });
+    }
+  }
+  return { rows, skipped };
+}
+
 export function standingToRow(
-  row: StandingRow,
+  row: ValidStandingRow,
   ids: { competitionId: number; teamId: number; season: number; groupName: string },
 ): TablesInsert<"standings"> {
   return {
@@ -131,12 +163,12 @@ export function standingToRow(
     team_id: ids.teamId,
     rank: row.rank,
     points: row.points ?? 0,
-    played: row.all.played ?? 0,
-    won: row.all.win ?? 0,
-    drawn: row.all.draw ?? 0,
-    lost: row.all.lose ?? 0,
-    goals_for: row.all.goals?.for ?? 0,
-    goals_against: row.all.goals?.against ?? 0,
+    played: row.all?.played ?? 0,
+    won: row.all?.win ?? 0,
+    drawn: row.all?.draw ?? 0,
+    lost: row.all?.lose ?? 0,
+    goals_for: row.all?.goals?.for ?? 0,
+    goals_against: row.all?.goals?.against ?? 0,
     form: normalizeForm(row.form),
   };
 }
