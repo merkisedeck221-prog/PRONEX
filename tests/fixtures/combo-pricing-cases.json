@@ -1,0 +1,31 @@
+{
+  "description": "Prix du Combiné : cas partagés entre lib/combos/pricing.ts et public.combo_allocate_prices / private.combo_discount_pct (migration 20261210090000_combos.sql). Réglages par défaut : 6 crédits avant-match, +2 en direct, régénération 3, -10 % dès 4 matchs.",
+  "settings": { "prematchLegCost": 6, "liveSurcharge": 2, "regenLegCost": 3, "discounts": [{ "minLegs": 4, "pct": 10 }] },
+  "allocation": [
+    { "bases": [6, 6], "pct": 0, "expected": [6, 6] },
+    { "bases": [6, 6, 6], "pct": 0, "expected": [6, 6, 6] },
+    { "bases": [6, 6, 6, 6], "pct": 10, "expected": [6, 5, 5, 5] },
+    { "bases": [8, 6, 6, 6, 6], "pct": 10, "expected": [8, 5, 5, 5, 5] },
+    { "bases": [6, 6, 6, 6, 6, 6, 6, 6], "pct": 10, "expected": [6, 6, 6, 5, 5, 5, 5, 5] },
+    { "bases": [8, 8, 8, 8], "pct": 10, "expected": [7, 7, 7, 7] },
+    { "bases": [3, 5, 3, 3], "pct": 10, "expected": [3, 5, 2, 2] },
+    { "bases": [8, 6, 3], "pct": 0, "expected": [8, 6, 3] },
+    { "bases": [6, 6, 6, 6], "pct": 95, "expected": [1, 1, 0, 0] },
+    { "bases": [0, 6], "pct": 50, "expected": [0, 3] },
+    { "bases": [], "pct": 10, "expected": [] }
+  ],
+  "discount": [
+    { "discounts": [{ "minLegs": 4, "pct": 10 }], "legs": 3, "expected": 0 },
+    { "discounts": [{ "minLegs": 4, "pct": 10 }], "legs": 4, "expected": 10 },
+    { "discounts": [{ "minLegs": 4, "pct": 10 }, { "minLegs": 6, "pct": 15 }], "legs": 7, "expected": 15 },
+    { "discounts": [], "legs": 8, "expected": 0 }
+  ],
+  "quotes": [
+    { "legs": [{ "mode": "prematch", "isRegen": false }, { "mode": "prematch", "isRegen": false }], "expected": { "prices": [6, 6], "subtotal": 12, "discountPct": 0, "total": 12 } },
+    { "legs": [{ "mode": "live", "isRegen": false }, { "mode": "prematch", "isRegen": false }, { "mode": null, "isRegen": false }], "expected": { "prices": [8, 6, 0], "subtotal": 14, "discountPct": 0, "total": 14 } },
+    { "legs": [{ "mode": "prematch", "isRegen": false }, { "mode": "prematch", "isRegen": false }, { "mode": "prematch", "isRegen": false }, { "mode": "prematch", "isRegen": false }], "expected": { "prices": [6, 5, 5, 5], "subtotal": 24, "discountPct": 10, "total": 21 } },
+    { "legs": [{ "mode": "prematch", "isRegen": true }], "expected": { "prices": [3], "subtotal": 3, "discountPct": 0, "total": 3 } },
+    { "legs": [{ "mode": "live", "isRegen": true }], "expected": { "prices": [5], "subtotal": 5, "discountPct": 0, "total": 5 } },
+    { "legs": [{ "mode": "prematch", "isRegen": true }, { "mode": "live", "isRegen": true }, { "mode": "prematch", "isRegen": true }, { "mode": "prematch", "isRegen": true }], "expected": { "prices": [3, 5, 2, 2], "subtotal": 14, "discountPct": 10, "total": 12 } }
+  ]
+}

@@ -4,6 +4,7 @@ import { CalendarDaysIcon, ChevronDownIcon, SearchIcon, SearchXIcon, SlidersHori
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { SegmentedNav } from "@/components/layout/segmented-nav";
+import { AddToComboButton } from "@/components/combos/add-to-combo-button";
 import { FixtureRow } from "@/components/matches/fixture-row";
 import { TeamLogo } from "@/components/matches/team-logo";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import {
 } from "@/lib/catalog/fixture-filters";
 import { getCompetitionsOverview, getPredictionFlags, listFixtures, type FixtureListItem } from "@/lib/catalog/queries";
 import { createClient } from "@/lib/supabase/server";
+import { matchStatus } from "@/lib/utils/match-status";
 import {
   clampWindowDays,
   dayHeading,
@@ -222,7 +224,17 @@ function DayCompetitions({ items, flags, timezone }: { items: FixtureListItem[];
           </Link>
           <div className="divide-y divide-white/5">
             {rows.map((fixture) => (
-              <FixtureRow key={fixture.id} fixture={fixture} timezone={timezone} hasPrediction={flags.has(fixture.id)} />
+              <FixtureRow
+                key={fixture.id}
+                fixture={fixture}
+                timezone={timezone}
+                hasPrediction={flags.has(fixture.id)}
+                action={
+                  matchStatus(fixture.status_short).phase === "finished" ? undefined : (
+                    <AddToComboButton compact item={{ fixtureId: fixture.id, home: fixture.home.name, away: fixture.away.name, kickoffAt: fixture.kickoff_at }} />
+                  )
+                }
+              />
             ))}
           </div>
         </div>

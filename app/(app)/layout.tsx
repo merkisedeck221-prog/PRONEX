@@ -3,6 +3,8 @@ import { PLAN_LABELS } from "@/lib/subscriptions/levels";
 import { DesignScope } from "@/components/layout/design-scope";
 import { AppHeader } from "@/components/layout/app-header";
 import { BottomNav } from "@/components/layout/app-nav";
+import { ComboCartBar } from "@/components/combos/combo-cart-bar";
+import { getComboSettings } from "@/lib/combos/queries";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { signOutAction } from "@/lib/auth/actions";
@@ -44,10 +46,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   }
 
   const supabase = await createClient();
-  const [{ data: wallet }, unreadCount, mine] = await Promise.all([
+  const [{ data: wallet }, unreadCount, mine, comboSettings] = await Promise.all([
     supabase.from("wallets").select("balance").eq("user_id", user.id).maybeSingle(),
     countUnreadNotifications(user.id),
     getMySubscriptions(user.id),
+    getComboSettings(),
   ]);
   const current = mine.current;
   // Affichage du lien « Administration » seulement : l'accès réel est contrôlé
@@ -75,6 +78,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </div>
       {/* Espace réservé à la barre de navigation mobile (fixe en bas). */}
       <div aria-hidden className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0" />
+      {comboSettings?.is_enabled === false ? null : <ComboCartBar minLegs={comboSettings?.min_legs ?? 2} />}
       <BottomNav />
     </div>
   );

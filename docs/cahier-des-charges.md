@@ -307,6 +307,16 @@ Analyse : `docs/ANALYSE-TARIFS-ABONNEMENTS.md`. Réalisation et tests : `docs/RA
 
 **Moyen de paiement (décision du porteur du 07/12/2026)** : **SasPay uniquement, en mobile money** (MTN MoMo, Moov Money, Celtiis Cash au Bénin) ; pas de carte bancaire, pas de PayPal, ni FedaPay / KkiaPay. Les frais SasPay sont payés par le client.
 
+### Combiné multi-matchs (décision du porteur du 09/12/2026 — écart au cahier initial)
+
+Nouveau produit, distinct des pronostics partagés et des coupons live (qui restent inchangés). Le marché VIP « COMBO » (2-3 paris d'un même match) ne change pas.
+
+- L'utilisateur choisit **de 2 à 8 matchs** (avant-match et/ou en direct). Il obtient un pronostic **personnel** par match (l'IA choisit le marché, l'utilisateur peut en imposer un) et une **analyse globale** calculée par le code : probabilité combinée (prudence si des matchs sont liés), confiance calibrée (5-90 %, plafonnée à 60 % si des données manquent), risque, maillon faible, version plus sûre.
+- **Prix de départ (réglables dans `/admin/ia`)** : 6 crédits par match avant-match, +2 en direct, 3 crédits pour régénérer un match ; **−10 % dès 4 matchs** ; ILLIMITÉ : inclus, 60 matchs et 20 régénérations par jour.
+- Coût exact, mode de paiement et solde affichés et **confirmés avant tout débit** ; le prix est recalculé en SQL et refusé s'il a changé. Débit tout ou rien, réparti par lot ; un match en échec, terminé ou commencé pendant la génération n'est pas facturé (crédits rendus au lot d'origine).
+- Résolution au score du temps réglementaire, avec les mêmes règles que les pronostics partagés (avant-match) et les coupons live (direct). Un match annulé ou reporté depuis plus de 48 h est remboursé. Pour les corners et les cartons, un match prolongé est aussi remboursé.
+- Mentions 18+ et « aucun gain garanti » ; pas de bookmaker ni de bouton « Parier ».
+
 ### Autres paramètres (`app_settings`)
 
 | Clé | Rôle | Valeur de départ |

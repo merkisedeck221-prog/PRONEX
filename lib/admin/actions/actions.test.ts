@@ -39,6 +39,7 @@ const MODULES = {
   sync: () => import("./sync"),
   health: () => import("./health"),
   payments: () => import("./payments"),
+  combos: () => import("./combos"),
   credits: () => import("@/lib/credits/actions"),
   syncLegacy: () => import("@/lib/sync/actions"),
   aiLegacy: () => import("@/lib/ai/actions"),

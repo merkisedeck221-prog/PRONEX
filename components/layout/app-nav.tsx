@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDaysIcon, HouseIcon, RadioIcon, TargetIcon, TrophyIcon, WalletIcon, type LucideIcon } from "lucide-react";
+import { CalendarDaysIcon, HouseIcon, LayersIcon, RadioIcon, TargetIcon, TrophyIcon, WalletIcon, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const APP_NAV_ITEMS: readonly { href: string; label: string; short: string; icon: LucideIcon }[] = [
   { href: "/tableau-de-bord", label: "Tableau de bord", short: "Accueil", icon: HouseIcon },
   { href: "/matchs", label: "Matchs", short: "Matchs", icon: CalendarDaysIcon },
   { href: "/live", label: "Live", short: "Live", icon: RadioIcon },
+  { href: "/combines", label: "Combinés", short: "Combiné", icon: LayersIcon },
   { href: "/competitions", label: "Compétitions", short: "Ligues", icon: TrophyIcon },
   { href: "/mes-pronostics", label: "Mes pronostics", short: "Pronos", icon: TargetIcon },
   { href: "/portefeuille", label: "Portefeuille", short: "Crédits", icon: WalletIcon },
@@ -51,7 +52,7 @@ export function BottomNav() {
       aria-label="Navigation principale"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-pronex-night/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-6">
+      <ul className="mx-auto grid max-w-md grid-cols-7">
         {APP_NAV_ITEMS.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;

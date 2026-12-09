@@ -275,6 +275,442 @@ export type Database = {
         }
         Relationships: []
       }
+      combo_leg_cache: {
+        Row: {
+          cache_key: string
+          claimed_at: string
+          created_at: string
+          expires_at: string
+          fixture_id: number
+          output: Json | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          cache_key: string
+          claimed_at?: string
+          created_at?: string
+          expires_at: string
+          fixture_id: number
+          output?: Json | null
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          cache_key?: string
+          claimed_at?: string
+          created_at?: string
+          expires_at?: string
+          fixture_id?: number
+          output?: Json | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "combo_leg_cache_fixture_id_fkey"
+            columns: ["fixture_id"]
+            isOneToOne: false
+            referencedRelation: "fixtures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      combo_legs: {
+        Row: {
+          combo_id: string
+          created_at: string
+          fixture_id: number
+          forced_market: string | null
+          id: string
+          position: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          combo_id: string
+          created_at?: string
+          fixture_id: number
+          forced_market?: string | null
+          id?: string
+          position?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          combo_id?: string
+          created_at?: string
+          fixture_id?: number
+          forced_market?: string | null
+          id?: string
+          position?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "combo_legs_combo_id_fkey"
+            columns: ["combo_id"]
+            isOneToOne: false
+            referencedRelation: "combos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "combo_legs_fixture_id_fkey"
+            columns: ["fixture_id"]
+            isOneToOne: false
+            referencedRelation: "fixtures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "combo_legs_forced_market_fkey"
+            columns: ["forced_market"]
+            isOneToOne: false
+            referencedRelation: "markets"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "combo_legs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      combo_settings: {
+        Row: {
+          cache_ttl_live_s: number
+          cache_ttl_prematch_s: number
+          created_at: string
+          discounts: Json
+          id: boolean
+          is_enabled: boolean
+          leg_timeout_live_ms: number
+          leg_timeout_prematch_ms: number
+          live_surcharge: number
+          max_legs: number
+          min_legs: number
+          prematch_leg_cost: number
+          regen_cooldown_live_s: number
+          regen_cooldown_prematch_s: number
+          regen_leg_cost: number
+          updated_at: string
+        }
+        Insert: {
+          cache_ttl_live_s?: number
+          cache_ttl_prematch_s?: number
+          created_at?: string
+          discounts?: Json
+          id?: boolean
+          is_enabled?: boolean
+          leg_timeout_live_ms?: number
+          leg_timeout_prematch_ms?: number
+          live_surcharge?: number
+          max_legs?: number
+          min_legs?: number
+          prematch_leg_cost?: number
+          regen_cooldown_live_s?: number
+          regen_cooldown_prematch_s?: number
+          regen_leg_cost?: number
+          updated_at?: string
+        }
+        Update: {
+          cache_ttl_live_s?: number
+          cache_ttl_prematch_s?: number
+          created_at?: string
+          discounts?: Json
+          id?: boolean
+          is_enabled?: boolean
+          leg_timeout_live_ms?: number
+          leg_timeout_prematch_ms?: number
+          live_surcharge?: number
+          max_legs?: number
+          min_legs?: number
+          prematch_leg_cost?: number
+          regen_cooldown_live_s?: number
+          regen_cooldown_prematch_s?: number
+          regen_leg_cost?: number
+          updated_at?: string
+        }
+        Relationships: [
+        ]
+      }
+      combo_version_legs: {
+        Row: {
+          ai_level: string | null
+          alternative: Json | null
+          cache_hit: boolean | null
+          category: string
+          combo_id: string
+          confidence: number | null
+          cost_usd: number | null
+          created_at: string
+          credits_charged: number
+          data_snapshot: Json | null
+          error: string | null
+          fixture_id: number
+          forced_market: string | null
+          id: string
+          is_regen: boolean
+          latency_ms: number | null
+          market: string | null
+          mode: string
+          position: number
+          probability: number | null
+          reasoning: string | null
+          refunded_at: string | null
+          result: string
+          retries: number | null
+          risk: string | null
+          selection: string | null
+          selection_label: string | null
+          settled_at: string | null
+          status: string
+          subscription_id: string | null
+          tokens_in: number | null
+          tokens_out: number | null
+          updated_at: string
+          user_id: string
+          version_id: string
+          via: string | null
+        }
+        Insert: {
+          ai_level?: string | null
+          alternative?: Json | null
+          cache_hit?: boolean | null
+          category?: string
+          combo_id: string
+          confidence?: number | null
+          cost_usd?: number | null
+          created_at?: string
+          credits_charged?: number
+          data_snapshot?: Json | null
+          error?: string | null
+          fixture_id: number
+          forced_market?: string | null
+          id?: string
+          is_regen?: boolean
+          latency_ms?: number | null
+          market?: string | null
+          mode: string
+          position?: number
+          probability?: number | null
+          reasoning?: string | null
+          refunded_at?: string | null
+          result?: string
+          retries?: number | null
+          risk?: string | null
+          selection?: string | null
+          selection_label?: string | null
+          settled_at?: string | null
+          status?: string
+          subscription_id?: string | null
+          tokens_in?: number | null
+          tokens_out?: number | null
+          updated_at?: string
+          user_id: string
+          version_id: string
+          via?: string | null
+        }
+        Update: {
+          ai_level?: string | null
+          alternative?: Json | null
+          cache_hit?: boolean | null
+          category?: string
+          combo_id?: string
+          confidence?: number | null
+          cost_usd?: number | null
+          created_at?: string
+          credits_charged?: number
+          data_snapshot?: Json | null
+          error?: string | null
+          fixture_id?: number
+          forced_market?: string | null
+          id?: string
+          is_regen?: boolean
+          latency_ms?: number | null
+          market?: string | null
+          mode?: string
+          position?: number
+          probability?: number | null
+          reasoning?: string | null
+          refunded_at?: string | null
+          result?: string
+          retries?: number | null
+          risk?: string | null
+          selection?: string | null
+          selection_label?: string | null
+          settled_at?: string | null
+          status?: string
+          subscription_id?: string | null
+          tokens_in?: number | null
+          tokens_out?: number | null
+          updated_at?: string
+          user_id?: string
+          version_id?: string
+          via?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "combo_version_legs_combo_id_fkey"
+            columns: ["combo_id"]
+            isOneToOne: false
+            referencedRelation: "combos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "combo_version_legs_fixture_id_fkey"
+            columns: ["fixture_id"]
+            isOneToOne: false
+            referencedRelation: "fixtures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "combo_version_legs_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "combo_version_legs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "combo_version_legs_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "combo_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      combo_versions: {
+        Row: {
+          cache_hits: number | null
+          combo_id: string
+          cost_usd: number | null
+          created_at: string
+          credits_charged: number
+          credits_refunded: number
+          discount_pct: number
+          finished_at: string | null
+          first_leg_ms: number | null
+          id: string
+          idempotency_key: string
+          kind: string
+          latency_ms: number | null
+          status: string
+          subtotal: number
+          summary: Json | null
+          tokens_in: number | null
+          tokens_out: number | null
+          updated_at: string
+          user_id: string
+          version_no: number
+        }
+        Insert: {
+          cache_hits?: number | null
+          combo_id: string
+          cost_usd?: number | null
+          created_at?: string
+          credits_charged?: number
+          credits_refunded?: number
+          discount_pct?: number
+          finished_at?: string | null
+          first_leg_ms?: number | null
+          id?: string
+          idempotency_key: string
+          kind: string
+          latency_ms?: number | null
+          status?: string
+          subtotal?: number
+          summary?: Json | null
+          tokens_in?: number | null
+          tokens_out?: number | null
+          updated_at?: string
+          user_id: string
+          version_no: number
+        }
+        Update: {
+          cache_hits?: number | null
+          combo_id?: string
+          cost_usd?: number | null
+          created_at?: string
+          credits_charged?: number
+          credits_refunded?: number
+          discount_pct?: number
+          finished_at?: string | null
+          first_leg_ms?: number | null
+          id?: string
+          idempotency_key?: string
+          kind?: string
+          latency_ms?: number | null
+          status?: string
+          subtotal?: number
+          summary?: Json | null
+          tokens_in?: number | null
+          tokens_out?: number | null
+          updated_at?: string
+          user_id?: string
+          version_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "combo_versions_combo_id_fkey"
+            columns: ["combo_id"]
+            isOneToOne: false
+            referencedRelation: "combos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "combo_versions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      combos: {
+        Row: {
+          created_at: string
+          id: string
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "combos_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       competition_sync_state: {
         Row: {
           competition_id: number
@@ -1389,6 +1825,8 @@ export type Database = {
       }
       subscription_plans: {
         Row: {
+          combo_daily_legs: number | null
+          combo_daily_regens: number | null
           ai_level: string
           categories: string[]
           code: string
@@ -1406,6 +1844,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          combo_daily_legs?: number | null
+          combo_daily_regens?: number | null
           ai_level: string
           categories: string[]
           code: string
@@ -1423,6 +1863,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          combo_daily_legs?: number | null
+          combo_daily_regens?: number | null
           ai_level?: string
           categories?: string[]
           code?: string
@@ -1443,6 +1885,8 @@ export type Database = {
       }
       subscriptions: {
         Row: {
+          combo_daily_legs: number | null
+          combo_daily_regens: number | null
           ai_level: string
           categories: string[]
           created_at: string
@@ -1463,6 +1907,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          combo_daily_legs?: number | null
+          combo_daily_regens?: number | null
           ai_level: string
           categories: string[]
           created_at?: string
@@ -1483,6 +1929,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          combo_daily_legs?: number | null
+          combo_daily_regens?: number | null
           ai_level?: string
           categories?: string[]
           created_at?: string
@@ -1881,6 +2329,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_combo_leg: { Args: { p_combo_id: string; p_fixture_id: number; p_forced_market?: string }; Returns: Json }
+      archive_combo: { Args: { p_combo_id: string }; Returns: Json }
+      claim_combo_cache: { Args: { p_fixture_id: number; p_key: string; p_pending_s?: number }; Returns: Json }
+      combo_allocate_prices: { Args: { p_bases: number[]; p_pct: number }; Returns: number[] }
+      complete_combo_leg: { Args: { p_leg_id: string; p_result: Json }; Returns: Json }
+      create_combo: { Args: { p_title?: string }; Returns: Json }
+      expire_stale_combo_versions: { Args: never; Returns: number }
+      settle_combo_legs: { Args: never; Returns: Json }
+      admin_combo_stats: { Args: { p_days?: number }; Returns: Json }
+      fail_combo_leg: { Args: { p_error: string; p_leg_id: string; p_metrics?: Json; p_status?: string }; Returns: Json }
+      fill_combo_cache: { Args: { p_key: string; p_output: Json; p_ttl_s: number }; Returns: undefined }
+      finish_combo_version: { Args: { p_metrics?: Json; p_summary: Json; p_version_id: string }; Returns: Json }
+      get_combo_quote: { Args: { p_combo_id: string; p_fixture_ids?: number[] }; Returns: Json }
+      release_combo_cache: { Args: { p_key: string }; Returns: undefined }
+      remove_combo_leg: { Args: { p_combo_id: string; p_fixture_id: number }; Returns: Json }
+      set_combo_leg_market: { Args: { p_combo_id: string; p_fixture_id: number; p_market: string }; Returns: Json }
+      start_combo_version: { Args: { p_combo_id: string; p_expected_credits: number; p_fixture_ids: number[]; p_idempotency_key: string }; Returns: Json }
       admin_ai_stats: { Args: never; Returns: Json }
       admin_consistency_check: { Args: never; Returns: Json }
       admin_cron_status: { Args: never; Returns: Json }

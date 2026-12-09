@@ -8,7 +8,10 @@ import type { SyncContext } from "./runner";
  *  1. résout les matchs terminés (FT, AET, PEN) qui ont des pronostics pending
  *     → settle_fixture() (règles au temps réglementaire, idempotente) ;
  *  2. rembourse les matchs annulés ou reportés → refund_fixture() (la fonction
- *     SQL décide de l'éligibilité : report > 48 h ou sans nouvelle date).
+ *     SQL décide de l'éligibilité : report > 48 h ou sans nouvelle date) ;
+ *  3. résout les coupons live (settle_live_lines) ;
+ *  4. combinés : expire_stale_combo_versions puis settle_combo_legs (même score
+ *     du temps réglementaire, match annulé ou prolongé (corners / cartons) = crédits rendus).
  */
 
 export const SETTLE_MAX_FIXTURES_PER_RUN = 200;
@@ -93,7 +96,19 @@ export async function settlePredictions(ctx: SyncContext): Promise<void> {
   const liveResult = live as { ok?: boolean; settled?: number; voided?: number } | null;
   if (liveError || !liveResult?.ok) ctx.error(`Coupons live : ${liveError?.message ?? "réponse invalide"}`);
 
+  // 4. Combinés : versions bloquées (> 5 min) closes et remboursées, puis résolution des matchs.
+  const { data: expired, error: expireError } = await ctx.db.rpc("expire_stale_combo_versions");
+  if (expireError) ctx.error(`Combinés bloqués : ${expireError.message}`);
+  const { data: combos, error: comboError } = await ctx.db.rpc("settle_combo_legs");
+  const comboResult = combos as { ok?: boolean; settled?: number; voided?: number; waiting?: number; refunded_credits?: number } | null;
+  if (comboError || !comboResult?.ok) ctx.error(`Combinés : ${comboError?.message ?? "réponse invalide"}`);
+
   Object.assign(ctx.details, {
+    comboVersionsExpired: typeof expired === "number" ? expired : 0,
+    comboLegsSettled: comboResult?.settled ?? 0,
+    comboLegsVoided: comboResult?.voided ?? 0,
+    comboLegsWaiting: comboResult?.waiting ?? 0,
+    comboCreditsRefunded: comboResult?.refunded_credits ?? 0,
     liveLinesSettled: liveResult?.settled ?? 0,
     liveLinesVoided: liveResult?.voided ?? 0,
     fixturesSettled: toSettle.length,

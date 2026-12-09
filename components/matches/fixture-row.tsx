@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { SparklesIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -16,19 +17,22 @@ export function FixtureRow({
   timezone,
   hasPrediction,
   showDate = false,
+  action,
 }: {
   fixture: FixtureListItem;
   timezone: string;
   hasPrediction: boolean;
   showDate?: boolean;
+  /** Bouton affiché à droite, hors du lien (ex. « Ajouter au combiné »). */
+  action?: ReactNode;
 }) {
   const status = matchStatus(fixture.status_short);
   const showScore = (status.phase === "live" || status.phase === "finished") && fixture.goals_home !== null && fixture.goals_away !== null;
 
-  return (
+  const row = (
     <Link
       href={`/matchs/${fixture.id}`}
-      className="group flex items-center gap-3 px-3 py-3 transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.06] focus-visible:outline-none"
+      className="group flex min-w-0 flex-1 items-center gap-3 px-3 py-3 transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.06] focus-visible:outline-none"
     >
       <div className="w-14 shrink-0 text-xs text-muted-foreground tabular-nums">
         {showDate ? <div>{formatShortDate(fixture.kickoff_at, timezone)}</div> : null}
@@ -59,5 +63,12 @@ export function FixtureRow({
         ) : null}
       </div>
     </Link>
+  );
+  if (!action) return row;
+  return (
+    <div className="flex items-center">
+      {row}
+      <div className="shrink-0 pr-3">{action}</div>
+    </div>
   );
 }

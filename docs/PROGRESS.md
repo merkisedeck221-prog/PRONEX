@@ -1421,3 +1421,49 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - `verify-competitions` exécutée en production : 8 appels, 8 compétitions confirmées par `/leagues` et activées — FA Cup (45), League Cup (48), Coupe de France (66), Copa del Rey (143), Coppa Italia (137), DFB Pokal (81), King's Cup saoudienne (504, saison 2027) et **Championnat National du Bénin (415, saison 2026) : API-Football couvre le Bénin**. Nom affiché corrigé en « Championnat National (Bénin) ».
 - `sync-fixtures` relancée : 113 compétitions traitées en une exécution (113 appels, 1 523 matchs). Matchs à venir : Bénin 18, Coupe de France 32, Copa del Rey 16, League Cup 4, Coppa Italia 2 ; FA Cup, DFB Pokal et King's Cup sans match dans les 14 prochains jours.
 - 113 compétitions actives, 113 lignes dans `competition_sync_state`.
+
+## Combiné multi-matchs (09/12/2026, décision du porteur, hors cahier des charges initial)
+
+Plan validé : `/root/.claude/plans/foamy-riding-ocean.md` (écart documenté dans le cahier, § 6 « Combiné multi-matchs »). Sept étapes, un commit par étape, sur `claude/laughing-franklin-0mmobb`.
+
+### Ce qui a été fait
+1. **Migration `20261210090000_combos.sql`** : `combo_settings`, `combos`, `combo_legs`, `combo_versions`, `combo_version_legs` (contenu figé), `combo_leg_cache` (serveur seulement). Devis `get_combo_quote`, débit `start_combo_version` (prix recalculé, clé d'idempotence, tout ou rien, un lot par match), `complete/fail/finish_combo_version`, cache et déduplication, gestion (`create_combo`, `add_combo_leg`…). Limites Illimité `combo_daily_legs` / `combo_daily_regens`.
+2. **Fonctions pures** : `lib/combos/pricing.ts` (test croisé avec le SQL, `tests/fixtures/combo-pricing-cases.json`), `fingerprint.ts`, `summary.ts`.
+3. **Moteur** : prompt `combo-v1`, avant-match (OpenAI, sortie stricte, une nouvelle tentative de validation), direct (modèle statistique du Live, aucun appel IA), orchestration `run.ts` (parallèle, délai par match, une nouvelle tentative sur erreur passagère, cache + déduplication, remboursement par match).
+4. **API** : `POST /api/combos/[id]/generate` (flux SSE, `after()` pour terminer le travail payé), `GET /api/combos/versions/[id]` (relecture), Server Actions (identifiants seulement), limites `combo_generate_user` 30/h, `combo_regen_user` 60/h, `combo_manage_user` 300/h.
+5. **Interface** : bouton « Ajouter au combiné » (liste des matchs, fiche, /live), panier flottant, `/combines` et `/combines/[id]` (confirmation du coût, cartes remplies match par match, régénération d'un match, versions, actualisation du direct), entrée « Combinés » dans le menu (7 entrées).
+6. **Résolution et admin** : migration `20261210100000_combo_settlement.sql` (`settle_combo_legs` dans `settle-predictions`, `admin_combo_stats`) ; `/admin/ia` : performances face aux objectifs et réglages journalisés.
+
+### Base de test (`mumyxqitlazkpjmcxfjm`) : résultats
+- Devis : 4 matchs = 24, −10 %, total 21 ; refusé avec 18 crédits (`QUOTA_EXHAUSTED`, offre « acheter un pack »). Marché premium imposé sur STARTER : `PLAN_REQUIRED`, offre « voir les offres ».
+- Débit de 3 matchs = 18 crédits ; un prix faux donne `PRICE_CHANGED`, sans débit ; rejouer la même clé ne débite pas deux fois ; régénération trop rapide : `COOLDOWN`.
+- Illimité : 0 crédit ; refusé après 59 matchs + 2 (`DAILY_LIMIT`, offre « payer en crédits »).
+- Échec d'un match : 6 crédits rendus une seule fois. Match commencé pendant la génération : exclu et remboursé. Contenu et débit impossibles à modifier ; RLS respectée (B ne voit rien de A) ; fonctions du moteur refusées aux utilisateurs.
+- Résolution : gagné, perdu, direct gagné ; match annulé et match prolongé (corners) annulés et remboursés (12 crédits) ; cartons sans statistiques en attente ; match à venir ignoré ; second passage sans effet.
+
+### Performances
+- **Mesurées en simulation** (moteur réel, IA simulée à 2-6 s, base à 40 ms, 12 combinés de 5 matchs) :
+  - combiné complet : p50 5,9 s, p95 6,2 s, soit le match le plus lent + 0,24 s de surcoût du moteur ;
+  - premier match affiché : p50 2,6 s ;
+  - combiné relancé depuis le cache : 0,2 s.
+- S'y ajoutent, en conditions réelles :
+  - la préparation des dossiers manquants (API-Football, ≤ 15 s) ;
+  - le texte global rédigé par l'IA (≤ 6 s, sinon gabarit du code).
+- **Objectifs** :
+
+  | Mesure | Avant-match | En direct |
+  |---|---|---|
+  | Premier match affiché | ≤ 8 s | ≤ 3 s |
+  | Combiné de 5 matchs (p95) | ≤ 30 s | ≤ 10 s |
+  | Échecs | ≤ 2 % | ≤ 1 % |
+  | Coût par match | ≤ 0,01 $ | ≤ 0,002 $ |
+
+- Mesures réelles : visibles dans `/admin/ia` (section Combiné) dès les premières générations. Aucune n'est encore possible en production, car le compte OpenAI n'a pas de crédit.
+
+### Dettes et points d'attention
+- **Production (09/12/2026, accord du porteur)** : `20261210090000_combos.sql` puis `20261210100000_combo_settlement.sql` appliquées sur `pronostics` (`pgeytactmugqskdzsxnw`) après vérification des prérequis. Contrôles : RLS active sur les 6 tables, réglages par défaut (6 / +2 / 3, 2 à 8 matchs, −10 % dès 4), Illimité 60 matchs et 20 régénérations par jour (lots existants compris), fonctions du moteur et de la résolution refusées à `anon` / `authenticated`, aucune écriture directe, `settle_combo_legs` sans effet (aucun combiné). Advisors : uniquement les entrées attendues (fonctions utilisateur protégées par `auth.uid()`, cache serveur sans politique).
+- `types/database.ts` comparé aux types générés depuis la production : mêmes déclarations pour le Combiné (seule la mise en forme diffère), aucune modification nécessaire.
+- Annulation : `supabase/rollbacks/20261210090000_combos_down.sql` et `20261210100000_combo_settlement_down.sql`.
+- Ajouter un match à un combiné existant passe par le panier, puis « Ajouter à ce combiné » sur la page du combiné.
+- L'analyse globale affichée après une régénération partielle est recalculée par le code ; le texte de l'IA n'est montré que s'il décrit exactement la dernière version complète.
+

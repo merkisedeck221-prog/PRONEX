@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { GeneratePanel } from "@/components/predictions/generate-panel";
+import { AddToComboButton } from "@/components/combos/add-to-combo-button";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { FormBadges } from "@/components/matches/form-badges";
@@ -170,6 +171,11 @@ export default async function FixturePage({ params }: PageProps<"/matchs/[id]">)
               </li>
             ))}
           </ul>
+        ) : null}
+        {status.phase === "upcoming" || status.phase === "live" ? (
+          <div className="mt-5 flex justify-center">
+            <AddToComboButton item={{ fixtureId: fixture.id, home: fixture.home.name, away: fixture.away.name, kickoffAt: fixture.kickoff_at }} />
+          </div>
         ) : null}
         {status.phase === "cancelled" ? (
           <p className="mt-4 text-center text-sm text-muted-foreground">
