@@ -76,3 +76,19 @@ export function liveMarketFor(forced: string | null): LiveMarket | null {
 export function liveLabel(market: LiveMarket, selection: string, teams: { home: string; away: string }): string {
   return liveSelectionLabel(market, selection, teams.home, teams.away);
 }
+
+/** Libellés français des marchés que l'utilisateur peut imposer (liste déroulante du combiné). */
+export const PREMATCH_COMBO_MARKET_LABELS: Record<PrematchComboMarket, string> = {
+  MATCH_RESULT: "Résultat du match (1N2)",
+  DOUBLE_CHANCE: "Double chance",
+  OVER_UNDER_1_5: "Plus / moins de 1,5 but",
+  OVER_UNDER_2_5: "Plus / moins de 2,5 buts",
+  OVER_UNDER_3_5: "Plus / moins de 3,5 buts",
+  BTTS: "Les deux équipes marquent",
+  EXACT_SCORE: "Score exact",
+  HT_RESULT: "Résultat à la mi-temps",
+  HT_FT: "Mi-temps / fin de match",
+  HANDICAP: "Handicap",
+  CORNERS_OVER_UNDER_9_5: "Corners : plus / moins de 9,5",
+  CARDS_OVER_UNDER_4_5: "Cartons : plus / moins de 4,5",
+};

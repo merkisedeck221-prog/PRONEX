@@ -15,7 +15,7 @@ import { comboIdSchema, fixtureIdSchema, parseQuote, parseRefusal, type QuoteRes
  * appliquées par les fonctions SQL `auth.uid()`.
  */
 
-export type ComboActionResult = { ok: true; comboId?: string } | { ok: false; code: string; message: string };
+export type ComboActionResult = { ok: true; comboId?: string } | { ok: false; code: string; message: string; comboId?: string };
 
 const titleSchema = z.string().trim().max(60).optional();
 /** Marché imposé : seulement ceux que le moteur sait produire et résoudre (pas le COMBO d'un même match). */
@@ -60,7 +60,7 @@ export async function createComboAction(title: unknown, fixtureIds: unknown = []
     const addRefused = refusal(added.data, added.error);
     if (addRefused) {
       revalidatePath("/combines");
-      return { ...addRefused, message: `Combiné créé, mais un match n'a pas pu être ajouté : ${addRefused.message}` };
+      return { ...addRefused, comboId, message: `Combiné créé, mais un match n'a pas pu être ajouté : ${addRefused.message}` };
     }
   }
   revalidatePath("/combines");

@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckIcon } from "lucide-react";
+import { AddToComboButton } from "@/components/combos/add-to-combo-button";
 import { TeamLogo } from "@/components/matches/team-logo";
 import { eventMinuteLabel, isGeneratable, minuteLabel, type LiveEventView, type LiveMatchView } from "@/lib/live/types";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,9 @@ export function LiveMatchCard({
           <span className="flex shrink-0 items-center gap-2">
             <LiveBadge />
             <span className="text-sm font-bold tabular-nums text-[#EF4444]">{minute}</span>
+            {onToggle && generatable ? (
+              <AddToComboButton compact item={{ fixtureId: match.fixtureId, home: match.home.name, away: match.away.name, kickoffAt: match.updatedAt }} />
+            ) : null}
           </span>
         ) : (
           <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">{minute}</span>

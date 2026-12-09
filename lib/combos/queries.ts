@@ -13,10 +13,10 @@ export const VERSION_COLUMNS =
   "id, combo_id, version_no, kind, status, credits_charged, credits_refunded, subtotal, discount_pct, summary, latency_ms, first_leg_ms, created_at, finished_at";
 
 export const VERSION_LEG_COLUMNS =
-  "id, version_id, fixture_id, position, mode, status, forced_market, is_regen, via, market, selection, selection_label, probability, confidence, risk, reasoning, alternative, credits_charged, refunded_at, result, error, created_at";
+  "id, version_id, fixture_id, position, mode, status, forced_market, is_regen, via, market, selection, selection_label, probability, confidence, risk, reasoning, alternative, credits_charged, refunded_at, result, error, created_at, data_snapshot";
 
 const FIXTURE_COLUMNS =
-  "id, kickoff_at, status_short, ft_home, ft_away, competition:competitions(name), home:teams!fixtures_home_team_id_fkey(name, logo_url), away:teams!fixtures_away_team_id_fkey(name, logo_url)";
+  "id, competition_id, kickoff_at, status_short, ft_home, ft_away, competition:competitions(name), home:teams!fixtures_home_team_id_fkey(name, logo_url), away:teams!fixtures_away_team_id_fkey(name, logo_url)";
 
 export async function getComboSettings() {
   const supabase = await createClient();
@@ -53,13 +53,20 @@ export async function getMyCombo(userId: string, comboId: string) {
   if (!combo) return null;
 
   const fixtureIds = combo.combo_legs.map((leg) => leg.fixture_id);
-  const [versions, live] = await Promise.all([
+  const [versions, legRows, live] = await Promise.all([
     supabase.from("combo_versions").select(VERSION_COLUMNS).eq("combo_id", comboId).eq("user_id", userId).order("version_no", { ascending: false }).limit(20),
+    supabase
+      .from("combo_version_legs")
+      .select(VERSION_LEG_COLUMNS)
+      .eq("combo_id", comboId)
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(200),
     fixtureIds.length
       ? supabase.from("live_fixtures").select("fixture_id, status_short, elapsed, extra, goals_home, goals_away, is_live, updated_at").in("fixture_id", fixtureIds)
       : Promise.resolve({ data: [] as never[] }),
   ]);
-  return { combo, versions: versions.data ?? [], live: live.data ?? [] };
+  return { combo, versions: versions.data ?? [], legRows: legRows.data ?? [], live: live.data ?? [] };
 }
 
 export async function getMyComboVersion(userId: string, versionId: string) {
