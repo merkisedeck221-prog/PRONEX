@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import pricing from "@/tests/fixtures/combo-pricing-cases.json";
 import { anonClient, createTestUser, deleteTestUser, type TestUser } from "./helpers";
 
 /**
@@ -111,5 +112,14 @@ describe("Combiné", () => {
     expect(start).toMatchObject({ ok: false });
     const { data: versions } = await a.client.from("combo_versions").select("id").eq("combo_id", comboId);
     expect(versions ?? []).toEqual([]);
+  });
+
+  it("prix : la base répartit la remise exactement comme lib/combos/pricing.ts", async () => {
+    const { a } = users();
+    for (const c of pricing.allocation) {
+      const { data, error } = await a.client.rpc("combo_allocate_prices", { p_bases: c.bases, p_pct: c.pct });
+      expect(error).toBeNull();
+      expect(data).toEqual(c.expected);
+    }
   });
 });
