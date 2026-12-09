@@ -1,11 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useRefreshAll } from "@/lib/navigation/use-refresh-all";
 
 /** Recharge en attente : rafraîchit la page toutes les 3 s pendant 30 s au plus. */
 export function AutoRefresh({ intervalMs = 3000, maxMs = 30_000 }: { intervalMs?: number; maxMs?: number }) {
-  const router = useRouter();
+  const refreshAll = useRefreshAll();
   const [expired, setExpired] = useState(false);
 
   useEffect(() => {
@@ -16,10 +16,10 @@ export function AutoRefresh({ intervalMs = 3000, maxMs = 30_000 }: { intervalMs?
         setExpired(true);
         return;
       }
-      router.refresh();
+      refreshAll(); // solde à jour sur toutes les pages dès que le paiement est crédité
     }, intervalMs);
     return () => clearInterval(timer);
-  }, [router, intervalMs, maxMs]);
+  }, [refreshAll, intervalMs, maxMs]);
 
   return expired ? (
     <p className="text-sm text-muted-foreground">

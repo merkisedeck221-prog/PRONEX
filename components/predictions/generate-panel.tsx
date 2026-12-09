@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { SparklesIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRefreshAll } from "@/lib/navigation/use-refresh-all";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -37,7 +37,7 @@ type Phase = { kind: "idle" } | { kind: "reserving" } | { kind: "running" } | { 
  * ou crédits rendus. Le navigateur n'envoie jamais de prix.
  */
 export function GeneratePanel({ fixtureId, options, balance, activeRequestId }: Props) {
-  const router = useRouter();
+  const refreshAll = useRefreshAll();
   const [selected, setSelected] = useState(0);
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>(activeRequestId ? { kind: "running" } : { kind: "idle" });
@@ -65,13 +65,13 @@ export function GeneratePanel({ fixtureId, options, balance, activeRequestId }: 
       toast.success("Analyse IA validée : vos pronostics sont prêts.");
       setPhase({ kind: "idle" });
       // Laisse voir l'étape finale, puis affiche les cartes (rechargées depuis le serveur).
-      setTimeout(() => router.refresh(), 6_000);
+      setTimeout(() => refreshAll(), 6_000);
       return;
     }
     if (result.status === "failed") toast.error(result.message);
     else toast.info(result.message);
     setPhase({ kind: "error", message: result.message });
-    router.refresh(); // solde et notifications rechargés depuis le serveur
+    refreshAll(); // solde et notifications rechargés partout depuis le serveur
   }
 
   useEffect(() => {
@@ -94,7 +94,7 @@ export function GeneratePanel({ fixtureId, options, balance, activeRequestId }: 
         message: result.message,
         recharge: ["INSUFFICIENT_BALANCE", "NO_SUBSCRIPTION", "PLAN_REQUIRED", "QUOTA_EXHAUSTED"].includes(result.code),
       });
-      if (result.code === "ALREADY_AVAILABLE" || result.code === "ALREADY_UNLOCKED") router.refresh();
+      if (result.code === "ALREADY_AVAILABLE" || result.code === "ALREADY_UNLOCKED") refreshAll();
       return;
     }
     keyRef.current = null;
@@ -106,7 +106,7 @@ export function GeneratePanel({ fixtureId, options, balance, activeRequestId }: 
   if (tracked) {
     return (
       <div className="space-y-3">
-        <AiGenerationProgress requestId={tracked} outcome={outcome} onShowResult={() => router.refresh()} />
+        <AiGenerationProgress requestId={tracked} outcome={outcome} onShowResult={() => refreshAll()} />
         {outcome && outcome.status !== "succeeded" ? (
           <Button
             variant="outline"

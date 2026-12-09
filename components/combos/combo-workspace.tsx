@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useRefreshAll } from "@/lib/navigation/use-refresh-all";
 import { ArchiveIcon, GaugeIcon, PlusIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -58,7 +59,7 @@ export function ComboWorkspace({
   watchLive: boolean;
 }) {
   const router = useRouter();
-  const refresh = useCallback(() => router.refresh(), [router]);
+  const refresh = useRefreshAll();
   const generation = useComboGeneration(comboId, refresh);
   const [dialog, setDialog] = useState<{ fixtureIds: number[] | null; quote: QuoteResult | null; key: string } | null>(null);
   const [pending, startTransition] = useTransition();

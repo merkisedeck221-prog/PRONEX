@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useRefreshAll } from "@/lib/navigation/use-refresh-all";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
@@ -54,6 +55,7 @@ export function UnlockButton({
   className,
 }: Props) {
   const router = useRouter();
+  const refreshAll = useRefreshAll();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<{ message: string; subscribe: boolean } | null>(null);
@@ -74,13 +76,13 @@ export function UnlockButton({
             : `Débloqué : ${label}. ${formatCredits(result.creditsSpent)} dépensé${result.creditsSpent > 1 ? "s" : ""}, nouveau solde : ${formatCredits(result.newBalance)}.`,
         );
         setOpen(false);
-        router.refresh(); // carte, analyse, quota et solde rechargés depuis le serveur
+        refreshAll(); // carte, analyse, quota et solde rechargés partout depuis le serveur
         return;
       }
       if (result.code === "ALREADY_UNLOCKED") {
         toast.info(result.message);
         setOpen(false);
-        router.refresh();
+        refreshAll();
         return;
       }
       setError({ message: result.message, subscribe: SUBSCRIPTION_CODES.has(result.code) });

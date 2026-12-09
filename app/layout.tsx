@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Exo_2, Geist, Geist_Mono, Inter_Tight } from "next/font/google";
+import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 import { headers } from "next/headers";
@@ -73,6 +74,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           Aller au contenu
         </a>
+        <NavigationProgress />
         {children}
         <Toaster position="bottom-center" mobileOffset={{ bottom: "5.5rem" }} />
       </body>

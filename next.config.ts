@@ -22,6 +22,13 @@ const nextConfig: NextConfig = {
   // En-têtes de sécurité (phase 11) : pas d'intégration dans un cadre (clickjacking),
   // pas de détection de type MIME, référent limité, API sensibles du navigateur coupées.
   poweredByHeader: false,
+  // Performance (09/12/2026) : le NAVIGATEUR garde 30 s en mémoire les pages déjà
+  // visitées (retour instantané). Cache propre à l'onglet de l'utilisateur, jamais
+  // partagé ni stocké côté serveur (règle n° 8 respectée). Toute Server Action qui
+  // écrit (revalidatePath) ou modifie les cookies (connexion, déconnexion) le vide.
+  experimental: {
+    staleTimes: { dynamic: 30 },
+  },
   async headers() {
     return [
       {

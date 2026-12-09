@@ -332,6 +332,23 @@ main#contenu > * {
   background-size: 200% 100%;
   animation: pronex-shimmer 1.6s linear infinite;
 }
+/* Barre de navigation (components/layout/navigation-progress.tsx) : apparaît après
+   120 ms (pas de clignotement si la page est déjà prête), avance vite puis ralentit. */
+.nav-progress {
+  width: 0;
+  opacity: 0;
+  animation:
+    pronex-nav-fade 0.15s ease-out 0.12s forwards,
+    pronex-nav-grow 8s cubic-bezier(0.08, 0.7, 0.2, 1) 0.12s forwards;
+}
+@keyframes pronex-nav-fade {
+  to { opacity: 1; }
+}
+@keyframes pronex-nav-grow {
+  0% { width: 0; }
+  15% { width: 45%; }
+  100% { width: 88%; }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
