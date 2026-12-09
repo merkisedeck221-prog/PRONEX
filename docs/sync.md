@@ -24,8 +24,14 @@ Supabase Cron (pg_cron) ──► private.invoke_sync_job('sync-…') ──pg_n
 | `build-contexts` | :11 chaque heure | 2 / match | dossiers IA (phase 6) |
 | `generate-predictions` | :31 chaque heure | 0 (OpenAI) | pronostics IA (phase 6) |
 | `settle-predictions` | :05, :20, :35, :50 | **0** | résout les matchs FT / AET / PEN avec score (`settle_fixture`) ; rembourse les matchs annulés ou reportés de plus de 48 h (`refund_fixture`) ; résout les coupons live (`settle_live_lines`) |
-| `sync-live` | chaque minute, **seulement si un match est en cours** (`private.live_window_open()`) | 1 | score, minute, buts et cartons rouges des matchs en cours (`/fixtures?live=<compétitions>`) → `live_fixtures` / `live_events` (module Live) ; n'écrit jamais dans `fixtures` ; environ 1 400 appels par jour au maximum |
+| `sync-live` | chaque minute, **seulement si un match est en cours** (`private.live_window_open()`) | 1 | score, minute, buts et cartons rouges des matchs en cours (`/fixtures?live=all`, filtré sur notre calendrier : la liste de 105 compétitions était refusée par l'API le 08/12/2026) → `live_fixtures` / `live_events` (module Live) ; n'écrit jamais dans `fixtures` ; environ 1 400 appels par jour au maximum |
+| `verify-competitions` | **manuelle**, jamais planifiée : `select private.invoke_sync_job('verify-competitions');` | 8 | ajoute le championnat du Bénin (recherche `/leagues?country=Benin`) et 7 coupes nationales (FA Cup, Coupe de la Ligue anglaise, Coupe de France, Coupe du Roi, Coupe d'Italie, Coupe d'Allemagne, Coupe du Roi saoudienne) **seulement si** `/leagues` confirme identifiant, pays, nom et saison en cours ; rapport dans le résumé de l'exécution (`details.report`, `details.beninLeagues`) ; idempotente |
 | `live-details` | à la demande (générateur de coupons live) | ≤ 2 / match | statistiques (`/fixtures/statistics`) et cotes en direct (`/odds/live`) des matchs choisis, cache de 60 s ; passages purgés après 7 jours (`purge-sync-live-runs`) |
+
+### Ordre de passage (09/12/2026)
+
+- `sync-competitions`, `sync-fixtures`, `sync-standings` traitent d'abord les compétitions **synchronisées le moins récemment** (table `competition_sync_state`, une ligne par compétition et par tâche, écrite après chaque tentative réussie ou en erreur). Si la limite de 50 s coupe la tâche, l'exécution suivante reprend là où elle s'est arrêtée. Une compétition interrompue à mi-chemin n'est pas notée et repasse en tête.
+- `build-contexts` et `generate-predictions` traitent d'abord les **grands championnats** (ordre d'affichage < 130 : 5 grands championnats, coupes d'Europe et de la CAF, Saudi Pro League, Ligue des nations), puis les autres, chacun **par heure de coup d'envoi** (`prioritizeCandidates`, `lib/sync/jobs-ai.ts`). Changer l'ordre d'affichage d'une compétition dans l'administration la fait entrer ou sortir de ce groupe.
 
 ### Quota et garde-fou
 
@@ -34,6 +40,8 @@ Supabase Cron (pg_cron) ──► private.invoke_sync_job('sync-…') ──pg_n
 - Une réponse 200 avec un champ `errors` non vide (clé invalide, saison hors forfait…) est traitée comme une erreur, sans nouvelle tentative.
 - Délai de 15 s par appel, 2 nouvelles tentatives (1 s puis 2 s d'attente) sur erreur réseau, 429 ou 5xx.
 - Durée : `maxDuration = 60 s` (offre Vercel Hobby) ; chaque tâche s'arrête après 50 s et ne lance plus d'appel sous 17 s restantes. Le reste est repris à l'exécution suivante.
+
+**Consommation mesurée (offre Pro, 105 compétitions, 24 h jusqu'au 08/12/2026 23:35 UTC)** : 737 appels (sync-competitions 346 dont des lancements manuels, sync-fixtures 183, sync-standings 126, sync-live 33, build-contexts 30, sync-statistics 15, sync-results 4). Régime estimé : ~2 500 à 3 000 appels par jour avec sync-live (≤ 1 440) ; `API_FOOTBALL_DAILY_BUDGET = 7000` (quota 7 500) laisse une marge confortable.
 
 Estimation en forfait gratuit avec 3 compétitions actives : ~6 (fixtures) + ~2 (standings) + 0 à ~40 (results, selon les matchs du jour) + ~6 par semaine (competitions).
 

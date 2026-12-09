@@ -1395,3 +1395,23 @@ Audit du moteur (lecture complète de `lib/ai`, `lib/generation`, tâches `build
 - Pas de bookmaker ni de bouton « Parier » (décision du porteur).
 - Tests : `lib/live/live.test.ts`, `lib/live/generate.test.ts` (55 tests, réponses réelles d'API-Football enregistrées), `tests/security/live.test.ts`.
 - Limites : les notifications « écran verrouillé » (push) ne sont pas faites ; le tableau de pilotage admin ne compte pas encore les crédits dépensés en lignes live ; marchés limités à 4 (résultat, double chance, nombre de buts, les deux équipes marquent).
+
+## Synchronisation à 105 compétitions (09/12/2026, demande du porteur)
+
+**Branche** : `claude/laughing-franklin-0mmobb` (contient la PR n° 55, branche `claude/matchs-liste-complete`). **Non fusionnée.**
+
+### Ce qui a été fait
+
+1. **PR n° 55** (page Matchs limitée à 300) : lint, typecheck, 519 tests et build passent sans correction. Volume réel : 220 matchs au plus par jour (06/12), la nouvelle limite de 1 000 suffit.
+2. **Rotation des synchronisations** : `sync-competitions`, `sync-fixtures`, `sync-standings` traitent d'abord les compétitions synchronisées le moins récemment (nouvelle table `competition_sync_state`, migration `20261209090000_competition_sync_state.sql`, appliquée sur la base de test puis en production ; RLS : lecture admin, aucune écriture utilisateur). Boucle commune `forEachCompetition` ; test `lib/sync/rotation.test.ts` (5 compétitions, 2 par exécution : 1-2, 3-4, 5-1, 2-3).
+3. **Priorité des dossiers et analyses IA** : grands championnats (ordre d'affichage < 130) puis heure de coup d'envoi (`prioritizeCandidates`, test `lib/sync/priority.test.ts`) ; 600 matchs candidats lus au lieu de 200, lectures `fixture_id in (…)` découpées par 200.
+4. **Classement de la Ligue 1 tunisienne** : erreur réelle `Invalid input: expected number, received null` (sync_runs n° 4048). Le schéma `/standings` accepte désormais rang, équipe, statistiques et saison nuls : rang null → position dans le groupe, équipe sans identifiant → ligne ignorée et signalée (`standingRowsFromApi`). Les erreurs de format indiquent le champ fautif (`describeIssue`).
+5. **Bénin et coupes nationales** : tâche manuelle `verify-competitions` (`lib/sync/jobs-planned-competitions.ts`, tests `planned-competitions.test.ts`) : FA Cup (45), Coupe de la Ligue anglaise (48), Coupe de France (66), Coupe du Roi (143), Coupe d'Italie (137), Coupe d'Allemagne (81), Coupe du Roi saoudienne (504), et recherche `/leagues?country=Benin`. Rien n'est écrit sans confirmation de l'identifiant, du pays, du nom et d'une saison en cours. **Pas encore exécutée** : la clé API-Football n'existe qu'en production Vercel (ni en prévisualisation, ni dans les secrets GitHub), donc la vérification se fera juste après la fusion, par `select private.invoke_sync_job('verify-competitions');`. La couverture du Bénin sera connue à ce moment-là.
+6. **Consommation API-Football sur 24 h** : 737 appels (budget 7 000, quota 7 500). Détail dans `docs/sync.md`. Régime estimé 2 500 à 3 000 appels par jour : le budget suffit.
+   - **Anomalie corrigée** : `sync-live` échouait à chaque passage (33/33) : `/fixtures?live=<liste de compétitions>` refusé par l'API. Passage à `live=all` filtré sur notre calendrier (même coût : 1 appel).
+   - **Anomalie à traiter par le porteur** : `generate-predictions` reçoit `429 You have no credits remaining` d'OpenAI : aucun pronostic automatique tant que le compte OpenAI n'est pas rechargé.
+
+### Dettes et points d'attention
+
+- `build-contexts` : 10 dossiers par heure au plus (240 par jour) et `AI_DAILY_GENERATION_LIMIT = 60` : avec 105 compétitions, seuls les matchs prioritaires (grands championnats d'abord) seront analysés. Relever ces limites est une décision de coût.
+- Les coupes ajoutées ont un ordre d'affichage 131 à 137 et le Bénin 138 : juste après les compétitions de tête, hors du groupe prioritaire de l'IA.

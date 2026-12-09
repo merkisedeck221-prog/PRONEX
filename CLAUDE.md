@@ -5,7 +5,7 @@
 ## Le projet en 10 lignes
 
 1. Application web de **pronostics football générés par IA**, vendus à l'unité contre des **crédits prépayés**.
-2. Couverture MVP : Premier League, LaLiga, Serie A, Bundesliga, Ligue 1 + compétitions internationales de sélections.
+2. Couverture (08/12/2026, forfait API-Football Pro) : **105 compétitions actives** en production — les 5 grands championnats, coupes d'Europe et de la CAF, Saudi Pro League, Ligue des nations, deuxièmes divisions et championnats de 75 pays (Europe, Afrique, Amériques, Asie, Golfe, Océanie). Bénin + 7 coupes nationales (Angleterre ×2, France, Espagne, Italie, Allemagne, Arabie saoudite) : ajout par la tâche manuelle `verify-competitions` après vérification `/leagues`.
 3. Les données (calendrier, scores, classements, dossiers) viennent d'**API-Football**, copiées dans Supabase par des tâches planifiées.
 4. Chaque match à venir (fenêtre de 48 h) est analysé **une seule fois** par **OpenAI** (sortie JSON structurée, validée par Zod).
 5. 4 marchés : `MATCH_RESULT` (1N2), `EXACT_SCORE`, `OVER_UNDER_2_5`, `BTTS`.
@@ -59,6 +59,7 @@
 - **Quota** : forfait gratuit = 100 requêtes/jour. Tout appel passe par `ApiFootballClient` (garde-fou `API_FOOTBALL_DAILY_BUDGET` basé sur `sync_runs.api_calls`). Les tests unitaires utilisent **uniquement** les réponses enregistrées de `tests/fixtures/api-football/`, jamais l'API réelle.
 - Les pages ne contactent jamais API-Football : elles lisent la base.
 - Tâches dans `lib/sync/` (une fonction par tâche, idempotente, journalisée dans `sync_runs`), exposées par `/api/cron/[job]` (Bearer `CRON_SECRET`, comparaison en temps constant) et planifiées par Supabase Cron (secrets dans Vault). Détails : [docs/sync.md](docs/sync.md).
+- **Ordre de passage (09/12/2026)** : tâches par compétition = la moins récemment synchronisée d'abord (`competition_sync_state`) ; dossiers et analyses IA = grands championnats (ordre d'affichage < 130) puis heure du match. `/standings` tolère les valeurs nulles (`standingRowsFromApi`). Détails : `docs/sync.md` § Ordre de passage.
 - Scripts manuels : `npm run discover:leagues`, `npm run sync -- <tâches>` (tsx, condition `react-server` pour `server-only`).
 
 ## Moteur IA (phase 6)

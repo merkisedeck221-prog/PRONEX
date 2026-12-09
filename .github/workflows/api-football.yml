@@ -8,8 +8,7 @@ name: API-Football (lancement manuel)
 # Chaque appel compte dans le quota quotidien d'API-Football (100 en gratuit).
 on:
   push:
-    # claude/** : branches de travail de Claude Code (09/12/2026), même déclencheur par fichier.
-    branches: ["phase-*", "claude/**"]
+    branches: ["phase-*"]
     paths: [".github/api-football-request"]
   workflow_dispatch:
     inputs:
