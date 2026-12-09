@@ -109,6 +109,13 @@
 - En-têtes HTTP de sécurité dans `next.config.ts`. Pages `app/not-found.tsx`, `app/error.tsx`, `app/global-error.tsx` en français.
 - `loading.tsx` uniquement sur des segments dont la page n'appelle pas `notFound()` (sinon le 404 devient un 200) ; jamais dans un dossier qui contient un segment dynamique enfant (`[id]`, `[slug]`) : mettre le squelette de la liste dans un groupe de routes (`matchs/(liste)/loading.tsx`). Vérifié par `tests/loading-placement.test.ts` (pentest du 01/12/2026, `docs/PENTEST.md`).
 
+## Navigation rapide (09/12/2026)
+
+- Session : `getCurrentUser()` utilise `supabase.auth.getClaims()` (vérification locale du jeton, aucun appel réseau) ; `requireAdmin()` lit profil et `is_admin()` en parallèle (`adminCheck`, `cache()`).
+- Squelettes : toute page de liste a son `loading.tsx` dans un groupe de routes (`(liste)`, `(direct)`, `(offres)`, `(tableau)`) ; jamais à côté d'une page qui appelle `notFound()` (test `tests/loading-placement.test.ts`).
+- Cache navigateur `experimental.staleTimes.dynamic = 30` (`next.config.ts`) : après une action qui change le solde ou un contenu sans `revalidatePath`, appeler `useRefreshAll()` / `refreshAllPagesAction()` (`lib/navigation/`) plutôt que `router.refresh()`.
+- Barre de progression `components/layout/navigation-progress.tsx` ; lectures d'une page regroupées dans un seul `Promise.all`. Détails et mesures : `docs/PROGRESS.md` § Navigation rapide.
+
 ## Production (phase 12)
 
 - Check-list et procédures : [docs/PRODUCTION.md](docs/PRODUCTION.md). **Le projet `pronostics` (`pgeytactmugqskdzsxnw`) est la base de PRODUCTION** (décision du porteur, phase 12) : aucune expérimentation, aucune donnée de test, toute migration testée d'abord dans une transaction annulée. Il n'existe pas de base de développement séparée : les tests d'intégration et e2e refusent de viser la production (`tests/guard.ts`) et sont désactivés en CI (`RUN_INTEGRATION_TESTS`). **Confirmer le nom du projet visé avant toute action Supabase.**
