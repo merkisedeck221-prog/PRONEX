@@ -54,11 +54,11 @@ export default async function HomePage() {
   // Un utilisateur connecté va directement à son tableau de bord.
   if (await getCurrentUser()) redirect("/tableau-de-bord");
   // Formules, prix et marchés réels (lus en base) : aucune valeur inventée.
-  const { markets, plans, pricing, competitions } = await getLandingData();
+  const { markets, plans, pricing, competitions, competitionCount } = await getLandingData();
 
   return (
     <>
-      <PronexLanding marketCodes={markets.map((m) => m.code)} plans={plans} pricing={pricing} competitions={competitions} />
+      <PronexLanding marketCodes={markets.map((m) => m.code)} plans={plans} pricing={pricing} competitions={competitions} competitionCount={competitionCount} />
       {/* Données structurées : identité du site, sans note ni avis (aucune donnée inventée). */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData()).replace(/</g, "\\u003c") }} />
     </>
