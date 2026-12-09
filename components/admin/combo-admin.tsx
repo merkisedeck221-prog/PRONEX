@@ -55,9 +55,20 @@ const usd = (v: number) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDi
 export async function ComboAdmin() {
   const supabase = await createClient();
   const [stats, { data: settings }] = await Promise.all([
-    adminRpc<ComboStats>("admin_combo_stats", { p_days: 7 }),
+    // Migration du Combiné pas encore appliquée sur cette base : section remplacée par un avis.
+    adminRpc<ComboStats>("admin_combo_stats", { p_days: 7 }).catch(() => null),
     supabase.from("combo_settings").select("*").eq("id", true).maybeSingle(),
   ]);
+  if (!stats) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Combiné</CardTitle>
+          <CardDescription>Statistiques indisponibles : les migrations du Combiné ne sont pas encore appliquées sur cette base.</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
   const discount = Array.isArray(settings?.discounts) ? (settings.discounts[0] as { min_legs?: number; pct?: number } | undefined) : undefined;
   const v = stats.versions;
 
