@@ -2336,6 +2336,8 @@ export type Database = {
       complete_combo_leg: { Args: { p_leg_id: string; p_result: Json }; Returns: Json }
       create_combo: { Args: { p_title?: string }; Returns: Json }
       expire_stale_combo_versions: { Args: never; Returns: number }
+      settle_combo_legs: { Args: never; Returns: Json }
+      admin_combo_stats: { Args: { p_days?: number }; Returns: Json }
       fail_combo_leg: { Args: { p_error: string; p_leg_id: string; p_metrics?: Json; p_status?: string }; Returns: Json }
       fill_combo_cache: { Args: { p_key: string; p_output: Json; p_ttl_s: number }; Returns: undefined }
       finish_combo_version: { Args: { p_metrics?: Json; p_summary: Json; p_version_id: string }; Returns: Json }

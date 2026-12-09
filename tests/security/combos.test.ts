@@ -91,10 +91,19 @@ describe("Combiné", () => {
       ["claim_combo_cache", { p_key: "abcdefghij", p_fixture_id: 1 }],
       ["fill_combo_cache", { p_key: "abcdefghij", p_output: {}, p_ttl_s: 10 }],
       ["expire_stale_combo_versions", {}],
+      ["settle_combo_legs", {}],
     ] as const) {
       const { error } = await c.rpc(fn as never, args as never);
       expect(error, fn).not.toBeNull();
     }
+  });
+
+  it("statistiques du Combiné réservées aux administrateurs", async () => {
+    const { a } = users();
+    const { data } = await a.client.rpc("admin_combo_stats", { p_days: 7 });
+    expect(data).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    const { error } = await anonClient().rpc("admin_combo_stats", { p_days: 7 });
+    expect(error).not.toBeNull();
   });
 
   it("utilisateur sans pack : combiné vide refusé, aucun débit possible", async () => {

@@ -93,3 +93,22 @@ describe("pronostic en cours et analyse recalculée", () => {
     expect(currentSummary(fixtures.slice(0, 1), two)).toBeNull();
   });
 });
+
+describe("réglages admin du Combiné", async () => {
+  const { comboSettingsSchema, toComboSettingsRow } = await import("@/lib/admin/combo-settings");
+  const base = {
+    prematch_leg_cost: "6", live_surcharge: "2", regen_leg_cost: "3", min_legs: "2", max_legs: "8", discount_min_legs: "4", discount_pct: "10",
+    regen_cooldown_prematch_s: "60", regen_cooldown_live_s: "20", cache_ttl_prematch_s: "1800", cache_ttl_live_s: "45",
+    leg_timeout_prematch_ms: "25000", leg_timeout_live_ms: "12000", is_enabled: "on",
+  };
+  it("valeurs par défaut acceptées, remise convertie", () => {
+    const parsed = comboSettingsSchema.parse(base);
+    expect(toComboSettingsRow(parsed)).toMatchObject({ prematch_leg_cost: 6, discounts: [{ min_legs: 4, pct: 10 }], is_enabled: true });
+    expect(toComboSettingsRow(comboSettingsSchema.parse({ ...base, discount_pct: "0", is_enabled: undefined }))).toMatchObject({ discounts: [], is_enabled: false });
+  });
+  it("refuse prix nul, décimales, min > max, remise excessive", () => {
+    for (const bad of [{ prematch_leg_cost: "0" }, { regen_leg_cost: "2.5" }, { min_legs: "9", max_legs: "8" }, { discount_pct: "80" }, { leg_timeout_live_ms: "90000" }]) {
+      expect(comboSettingsSchema.safeParse({ ...base, ...bad }).success).toBe(false);
+    }
+  });
+});

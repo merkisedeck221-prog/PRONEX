@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ComboAdmin } from "@/components/admin/combo-admin";
 import { AdminPage, Pagination, Stat } from "@/components/admin/table-tools";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -376,6 +377,7 @@ export default async function AdminAiPage({ searchParams }: PageProps<"/admin/ia
           </Table>
         </CardContent>
       </Card>
+      <ComboAdmin />
     </AdminPage>
   );
 }
