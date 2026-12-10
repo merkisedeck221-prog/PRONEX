@@ -64,6 +64,10 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   { key: "on_demand_generation_enabled", group: "ia", label: "Analyse IA à la demande", description: "Propose aux utilisateurs de demander une analyse (crédits réservés, débités seulement si elle réussit).", kind: "boolean" },
   { key: "on_demand_window_hours", group: "ia", label: "Délai maximal des demandes (heures)", description: "Délai avant le coup d'envoi pendant lequel une analyse peut être demandée.", kind: "integer", min: 1, max: 720 },
   { key: "alert_quota_min", group: "synchronisation", label: "Seuil d'alerte du quota API-Football", description: "Alerte de la surveillance quotidienne si le quota restant passe sous ce seuil.", kind: "integer", min: 0, max: 100000 },
+  { key: "topup_free_enabled", group: "paiement", label: "Recharge libre", description: "Propose une recharge à montant libre sur /recharger. Réglable aussi dans Tarifs.", kind: "boolean" },
+  { key: "topup_min_xof", group: "paiement", label: "Recharge libre : minimum (F CFA)", description: "Montant minimum d'une recharge libre. Réglable aussi dans Tarifs.", kind: "integer", min: 100, max: 5000000 },
+  { key: "topup_max_xof", group: "paiement", label: "Recharge libre : maximum (F CFA)", description: "Montant maximum d'une recharge libre. Réglable aussi dans Tarifs.", kind: "integer", min: 100, max: 5000000 },
+  { key: "topup_xof_per_credit", group: "paiement", label: "Recharge libre : F CFA pour 1 crédit", description: "Taux de conversion (crédits arrondis à l'entier inférieur). Réglable aussi dans Tarifs.", kind: "integer", min: 1, max: 100000 },
   { key: "payment_methods", group: "paiement", label: "Moyens de paiement", description: "Réglage technique (JSON) ; préférez la page Moyens de paiement.", kind: "json" },
 ];
 

@@ -45,6 +45,8 @@ export async function savePlanAction(_prev: AdminActionState, formData: FormData
   if (error) return failure(error.message);
   await logAdminAction(supabase, { action: "update_subscription_plan", entity: "subscription_plans", entityId: code, before, after: values });
   revalidatePath(PATH);
+  revalidatePath("/admin/tarifs");
+  revalidatePath("/recharger");
   return success("Offre enregistrée. Les packs et abonnements déjà achetés gardent leurs conditions.");
 }
 

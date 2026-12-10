@@ -20,6 +20,7 @@ export async function saveComboSettingsAction(_prev: AdminActionState, formData:
   if (error) return failure(error.message);
   await logAdminAction(supabase, { action: "update_combo_settings", entity: "combo_settings", entityId: "1", before, after: values });
   revalidatePath("/admin/ia");
+  revalidatePath("/admin/tarifs");
   revalidatePath("/combines");
   return success("Réglages du Combiné enregistrés. Les combinés déjà payés gardent leur prix.");
 }
