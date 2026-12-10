@@ -102,42 +102,23 @@ export async function requireUser(options: { allowBanned?: boolean } = {}): Prom
   return user;
 }
 
-/** Page de double authentification des administrateurs (hors de /admin). */
-export const ADMIN_MFA_PATH = "/securite-admin";
-
-/** État de la double authentification de la session : à activer, à valider, ou validée. */
-export async function getAdminMfaState(): Promise<"enroll" | "verify" | "ok"> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (error || !data) return "enroll";
-  if (data.currentLevel === "aal2") return "ok";
-  return data.nextLevel === "aal2" ? "verify" : "enroll";
-}
-
 /**
  * Exige le rôle admin, vérifié côté serveur par la fonction SQL is_admin()
- * (rôle admin, compte non suspendu ET session validée par la double
- * authentification, niveau « aal2 »). Sinon : 404, pour ne pas révéler
- * l'espace admin. Un administrateur dont la session n'est pas encore validée
- * par un code est envoyé vers /securite-admin (activation ou saisie du code).
+ * (rôle admin et compte non suspendu). Sinon : 404, pour ne pas révéler
+ * l'espace admin. Double authentification supprimée le 10/12/2026 (décision
+ * du porteur).
  */
 export async function requireAdmin(): Promise<CurrentUser> {
   const { user, isAdmin } = await adminCheck();
-  if (!user) notFound();
-  if (user.profile.role !== "admin" || user.profile.is_banned) notFound();
-  if (isAdmin) return user;
-
-  // is_admin() exige une session « aal2 » : sans elle, on propose la double authentification.
-  const mfa = await getAdminMfaState();
-  if (mfa !== "ok") redirect(`${ADMIN_MFA_PATH}?next=${encodeURIComponent((await getRequestedPath()) ?? "/admin")}`);
-  notFound();
+  if (!user || !isAdmin || user.profile.role !== "admin" || user.profile.is_banned) notFound();
+  return user;
 }
 
 /**
  * Profil et verdict SQL is_admin() lancés EN PARALLÈLE (performance, 09/12/2026),
  * une seule fois par requête (React cache : la mise en page et la page partagent
  * le résultat, jamais d'une requête à l'autre). is_admin() vérifie à lui seul rôle,
- * suspension et niveau aal2 de la session : c'est lui qui décide.
+ * et suspension : c'est lui qui décide.
  */
 const adminCheck = cache(async (): Promise<{ user: CurrentUser | null; isAdmin: boolean }> => {
   const supabase = await createClient();

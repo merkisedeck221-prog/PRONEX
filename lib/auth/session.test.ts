@@ -121,15 +121,15 @@ describe("requireAdmin (profil et is_admin en parallèle)", () => {
     await expect(requireAdmin()).rejects.toThrow("NOT_FOUND");
   });
 
-  it("admin sans double authentification validée : vers /securite-admin", async () => {
+  it("admin sans double authentification (session aal1) : accès accordé, plus de redirection", async () => {
     state.profile = profile({ role: "admin" });
     state.aal = { currentLevel: "aal1", nextLevel: "aal2" };
-    await expect(requireAdmin()).rejects.toThrow(/REDIRECT \/securite-admin\?next=%2Fadmin%2Fia/);
+    state.isAdmin = true;
+    await expect(requireAdmin()).resolves.toMatchObject({ id: USER_ID });
   });
 
-  it("admin en aal2 mais is_admin() refuse (ou erreur) : 404", async () => {
+  it("admin mais is_admin() refuse (ou erreur) : 404", async () => {
     state.profile = profile({ role: "admin" });
-    state.aal = { currentLevel: "aal2", nextLevel: "aal2" };
     state.isAdminError = new Error("boom");
     await expect(requireAdmin()).rejects.toThrow("NOT_FOUND");
   });
