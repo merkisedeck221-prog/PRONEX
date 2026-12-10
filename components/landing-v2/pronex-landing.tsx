@@ -49,7 +49,7 @@ const UP_RIGHT = (
 );
 
 /** Symbole PRONEX (composant partagé). */
-function Symbol({ body, ball, accent, height }: { body: string; ball: string; accent: string; height: number }) {
+function Symbol({ body, ball, accent, height }: { body: string; ball?: string; accent?: string; height: number }) {
   return <PronexMark className="pxsym" body={body} ball={ball} accent={accent} height={height} />;
 }
 
@@ -362,7 +362,7 @@ export function PronexLanding({ marketCodes, plans, competitions, competitionCou
         <Photo src={IMG.hero} className="bg" sizes="100vw" priority />
         <nav className="nav" aria-label="Navigation principale">
           <Link className="logo" href="/" aria-label="PRONEX, accueil">
-            <Symbol body="#fff" ball="#c9f13e" accent="#fff" height={30} />
+            <Symbol body="#fff" height={30} />
             <span className="pxwm">PRONEX</span>
           </Link>
           <ul>
@@ -703,7 +703,7 @@ export function PronexLanding({ marketCodes, plans, competitions, competitionCou
       <footer>
         <div className="wrap">
           <div className="brand" data-a="up56">
-            <Symbol body="#000" ball="#000" accent="#c9f13e" height={172} />
+            <Symbol body="#000" ball="#042644" height={172} />
             <span>PRONEX</span>
           </div>
           <div className="fcols">

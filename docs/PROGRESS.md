@@ -1511,3 +1511,9 @@ Demande : « la navigation utilisateur et administrateur doit être rapide, ça 
 Consigne : « mettre à jour les compétitions, ajouter une section live, ne rien changer d'origine ». Le reste de la landing est inchangé (en-tête, textes, photos, autres sections).
 - **Compétitions** : carrousel étendu de 5 à 12 compétitions (5 grands championnats + Ligue des champions, Ligue Europa, Ligue des champions CAF, Saudi Pro League, Championnat National du Bénin, Botola Pro, Süper Lig), affichées seulement si elles sont actives en base (repli : les 5 d'origine). Phrase sous le titre avec le nombre réel de compétitions actives (113 en production). Chiffre « 5 Grands championnats » remplacé par le nombre réel de « Compétitions couvertes » (repli : 5 si la base est illisible). Bandeau de l'en-tête inchangé (5 championnats).
 - **Section Live** (`LiveSection`, avant les tarifs) : présentation du module Live (scores et événements en direct, coupons live sur les 4 marchés du direct, combiné multi-matchs), tableau d'**exemple** signalé comme tel (équipes génériques « Équipe A / B »), animation « BUT ! » (désactivée si l'appareil réduit les animations), mentions 18+ et « aucun gain garanti ». Aucun score réel : le direct reste réservé aux membres connectés (RLS de `live_fixtures` inchangée).
+
+## Nouveau logo PRONEX AI (10/12/2026, fourni par le porteur)
+
+- Logo fourni (« P » blanc, trait central et arcs verts, fond noir) tracé en vecteur fidèle au fichier, en deux calques : `lib/brand/mark-paths.ts` (source unique).
+- Remplace le symbole « P + ballon » partout : en-têtes public, application et admin, pages de connexion, landing (en-tête et grand pied de page citron, version noire et bleu nuit), image de partage, icônes du site (`app/icon.png`, `apple-icon.png`, `favicon.ico`) et `public/brand/pronex-icon.webp` (reçus, écrans d'état), sur fond noir comme le fichier fourni.
+- Le logotype texte « PRONEX » à côté du symbole est inchangé.

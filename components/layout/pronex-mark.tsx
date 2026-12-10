@@ -1,11 +1,16 @@
+import { useId } from "react";
+import { MARK_GREEN_FROM, MARK_GREEN_PATH, MARK_GREEN_TO, MARK_VIEWBOX, MARK_WHITE_PATH } from "@/lib/brand/mark-paths";
+
 /**
- * Symbole PRONEX (validé le 27/11/2026) : « P » massif, ballon dans la boucle.
- * body = lettre, ball = ballon, accent = pentagone du ballon.
+ * Symbole PRONEX AI (nouveau logo fourni par le porteur le 10/12/2026) :
+ * « P » (body) avec trait central et arcs verts (ball).
+ * - body : couleur de la lettre (blanc sur fond sombre, bleu nuit ou noir sur fond clair).
+ * - ball : couleur du vert ; par défaut le dégradé vert du logo.
+ * - accent : conservé pour compatibilité, sans effet.
  */
 export function PronexMark({
   body = "currentColor",
-  ball = "#c9f13e",
-  accent = "currentColor",
+  ball,
   className,
   height,
 }: {
@@ -15,15 +20,19 @@ export function PronexMark({
   className?: string;
   height?: number;
 }) {
+  const id = `pxg-${useId().replace(/:/g, "")}`;
   return (
-    <svg className={className} viewBox="0 0 100 120" height={height} aria-hidden>
-      <path
-        fill={body}
-        fillRule="evenodd"
-        d="M0 14A14 14 0 0 1 14 0H54A48 48 0 0 1 54 96H38V106A14 14 0 0 1 24 120H14A14 14 0 0 1 0 106ZM54 24A24 24 0 1 0 54 72A24 24 0 1 0 54 24Z"
-      />
-      <circle cx="54" cy="48" r="12" fill={ball} />
-      <path d="M54 40.5l7 5.1-2.7 8.2h-8.6l-2.7-8.2z" fill={accent} />
+    <svg className={className} viewBox={MARK_VIEWBOX} height={height} aria-hidden>
+      {ball ? null : (
+        <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={MARK_GREEN_FROM} />
+            <stop offset="1" stopColor={MARK_GREEN_TO} />
+          </linearGradient>
+        </defs>
+      )}
+      <path fill={body} fillRule="evenodd" d={MARK_WHITE_PATH} />
+      <path fill={ball ?? `url(#${id})`} fillRule="evenodd" d={MARK_GREEN_PATH} />
     </svg>
   );
 }

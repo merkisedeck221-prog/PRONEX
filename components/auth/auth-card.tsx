@@ -32,7 +32,7 @@ export function AuthCard({
         <div className="absolute inset-0 bg-linear-to-b from-[#042644]/30 via-[#042644]/45 to-[#042644]/95" />
         <div className="relative flex h-full flex-col justify-between p-8">
           <div className="flex items-center gap-2.5">
-            <PronexMark body="#fff" ball="#c9f13e" accent="#fff" className="h-8 w-auto" />
+            <PronexMark body="#fff" className="h-8 w-auto" />
             <span className="text-2xl font-semibold tracking-[-0.04em]">PRONEX</span>
           </div>
           <div className="space-y-6">
@@ -57,7 +57,7 @@ export function AuthCard({
       <div className="flex items-center">
         <div className="w-full space-y-6 rounded-[20px] border border-border bg-card p-6 shadow-[0_18px_40px_-30px_rgb(4_38_68/0.35)] sm:p-10">
           <div className="flex items-center gap-2 lg:hidden">
-            <PronexMark ball="#c9f13e" className="h-7 w-auto" />
+            <PronexMark className="h-7 w-auto" />
             <span className="text-xl font-semibold tracking-[-0.04em]">PRONEX</span>
           </div>
           <div className="space-y-2">
