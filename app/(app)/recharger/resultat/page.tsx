@@ -12,7 +12,7 @@ import { getOwnTopup } from "@/lib/payments/queries";
 import { reconcilePendingTopup } from "@/lib/payments/reconcile";
 import { topupIdSchema } from "@/lib/payments/schemas";
 import { getMySubscriptions } from "@/lib/subscriptions/queries";
-import { PLAN_LABELS, isPlanCode, isSubscriptionPlan, offerLabel } from "@/lib/subscriptions/levels";
+import { PLAN_LABELS, isPlanCode, isSubscriptionPlan, orderLabel } from "@/lib/subscriptions/levels";
 import { formatDateTime, resolveTimezone } from "@/lib/utils/dates";
 import { formatCredits } from "@/lib/utils/format";
 import { AutoRefresh } from "./auto-refresh";
@@ -60,6 +60,8 @@ export default async function TopupResultPage({ searchParams }: PageProps<"/rech
   const planName = isPlanCode(topup.plan_code) ? PLAN_LABELS[topup.plan_code] : "";
   const timezone = resolveTimezone(user.profile.timezone);
   const activated = [mine.current, ...mine.upcoming, ...mine.packs].find((s) => s && s.plan_code === topup.plan_code) ?? null;
+  // Recharge libre : les crédits sont ceux de la commande (calculés en base), pas ceux du pack.
+  const isFree = isPack && topup.credits > 0;
 
   const next = safeNextPath(query.next, "/portefeuille");
 
@@ -69,7 +71,7 @@ export default async function TopupResultPage({ searchParams }: PageProps<"/rech
       <Card>
         <CardHeader className="items-center text-center">
           <StatusIcon status={topup.status} />
-          <CardDescription>{isSubscription ? offerLabel(topup.plan_code) : `Pack ${topup.pack?.name ?? ""}`}</CardDescription>
+          <CardDescription>{isSubscription ? orderLabel(topup) : `Pack ${topup.pack?.name ?? ""}`}</CardDescription>
           <CardTitle>
             <h1 className="text-2xl font-bold">
               {isSubscription && topup.status === "succeeded" ? (isPack ? "Pack activé" : "Abonnement activé") : TITLES[topup.status]}
@@ -78,7 +80,9 @@ export default async function TopupResultPage({ searchParams }: PageProps<"/rech
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
           {topup.status === "succeeded" ? (
-            isPack ? (
+            isFree ? (
+              <p>{formatCredits(topup.credits)} ajoutés, valables 30 jours, au niveau du pack {planName}.</p>
+            ) : isPack ? (
               <p>
                 Votre pack {planName} est actif
                 {activated && activated.quota_total !== null

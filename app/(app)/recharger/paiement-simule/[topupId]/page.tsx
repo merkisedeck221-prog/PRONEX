@@ -9,7 +9,7 @@ import { isMockPaymentAllowedFor } from "@/lib/payments";
 import { simulateMockPaymentAction } from "@/lib/payments/actions";
 import { getOwnTopup } from "@/lib/payments/queries";
 import { topupIdSchema } from "@/lib/payments/schemas";
-import { offerLabel } from "@/lib/subscriptions/levels";
+import { orderLabel } from "@/lib/subscriptions/levels";
 import { formatCredits, formatXof } from "@/lib/utils/format";
 
 export const metadata: Metadata = { title: "Paiement simulé · PRONEX", robots: { index: false } };
@@ -36,7 +36,7 @@ export default async function MockPaymentPage({ params, searchParams }: PageProp
           <CardDescription>Paiement simulé</CardDescription>
           <CardTitle>
             <h1 className="text-xl font-semibold">
-              {topup.kind === "subscription" ? `${offerLabel(topup.plan_code)} (30 jours)` : `Pack ${topup.pack?.name ?? ""}`}
+              {topup.kind === "subscription" ? `${orderLabel(topup)} (30 jours)` : `Pack ${topup.pack?.name ?? ""}`}
             </h1>
           </CardTitle>
         </CardHeader>
@@ -44,7 +44,7 @@ export default async function MockPaymentPage({ params, searchParams }: PageProp
           <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
             <dt>Montant</dt>
             <dd className="text-right font-semibold tabular-nums">{formatXof(topup.amount_xof)}</dd>
-            {topup.kind === "subscription" ? null : (
+            {topup.kind === "subscription" && topup.credits === 0 ? null : (
               <>
                 <dt>Crédits</dt>
                 <dd className="text-right tabular-nums">{formatCredits(topup.credits)}</dd>

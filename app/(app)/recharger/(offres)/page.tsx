@@ -7,10 +7,11 @@ import { getWalletBalance } from "@/lib/credits/queries";
 import { getPaymentProvider, isProviderUsableBy } from "@/lib/payments";
 import { isMaintenanceMode } from "@/lib/payments/queries";
 import { AI_LEVEL_LABELS, CATEGORY_LABELS, PLAN_FEATURES, PLAN_LABELS, packCreditsLabel } from "@/lib/subscriptions/levels";
-import { getMySubscriptions, listActivePlans } from "@/lib/subscriptions/queries";
+import { getFreeTopupTerms, getMySubscriptions, listActivePlans } from "@/lib/subscriptions/queries";
 import { cn } from "@/lib/utils";
 import { formatDateTime, resolveTimezone } from "@/lib/utils/dates";
 import { formatCredits, formatXof } from "@/lib/utils/format";
+import { FreeTopupCard } from "./free-topup-card";
 import { SubscribeForm } from "./subscribe-form";
 
 export const metadata: Metadata = { title: "Packs et abonnement · PRONEX IA" };
@@ -32,11 +33,12 @@ function currentProvider() {
 export default async function AbonnementsPage({ searchParams }: PageProps<"/recharger">) {
   const user = await requireUser();
   const next = safeNextPath((await searchParams).next, "/recharger");
-  const [plans, mine, balance, maintenance] = await Promise.all([
+  const [plans, mine, balance, maintenance, freeTerms] = await Promise.all([
     listActivePlans(),
     getMySubscriptions(user.id),
     getWalletBalance(user.id),
     isMaintenanceMode(),
+    getFreeTopupTerms(),
   ]);
   const timezone = resolveTimezone(user.profile.timezone);
   const configured = currentProvider();
@@ -170,6 +172,17 @@ export default async function AbonnementsPage({ searchParams }: PageProps<"/rech
             })}
           </ul>
         )}
+
+        {freeTerms?.enabled ? (
+          <FreeTopupCard
+            terms={freeTerms}
+            next={next}
+            disabled={maintenance || !provider}
+            mobileMoney={provider?.name === "saspay"}
+            defaultPhone={user.profile.phone}
+            defaultCountry={user.profile.country}
+          />
+        ) : null}
 
         <div className="space-y-1 text-xs text-muted-foreground">
           <p>

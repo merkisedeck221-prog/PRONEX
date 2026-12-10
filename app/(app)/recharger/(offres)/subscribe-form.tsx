@@ -11,7 +11,7 @@ import {
   type MobileMoneyCountry,
   type MobileMoneyNetwork,
 } from "@/lib/payments/types";
-import { startSubscriptionAction, type StartSubscriptionState } from "@/lib/subscriptions/actions";
+import { startFreeTopupAction, startSubscriptionAction, type StartSubscriptionState } from "@/lib/subscriptions/actions";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
  */
 export function SubscribeForm({
   planCode,
+  amountXof,
   next,
   label,
   disabled,
@@ -30,7 +31,10 @@ export function SubscribeForm({
   defaultPhone,
   defaultCountry,
 }: {
-  planCode: string;
+  /** Pack ou abonnement choisi (sinon : recharge libre avec `amountXof`). */
+  planCode?: string;
+  /** Recharge libre : montant saisi (le serveur recalcule crédits et niveau). */
+  amountXof?: number;
   next: string;
   label: string;
   disabled?: boolean;
@@ -41,7 +45,10 @@ export function SubscribeForm({
   /** Pays du profil : présélectionné s'il fait partie des pays où PRONEX encaisse. */
   defaultCountry?: string | null;
 }) {
-  const [state, action, pending] = useActionState<StartSubscriptionState, FormData>(startSubscriptionAction, null);
+  const [state, action, pending] = useActionState<StartSubscriptionState, FormData>(
+    amountXof === undefined ? startSubscriptionAction : startFreeTopupAction,
+    null,
+  );
   const [open, setOpen] = useState(false);
   const initialCountry: MobileMoneyCountry = (MOBILE_MONEY_COUNTRIES as readonly string[]).includes(defaultCountry ?? "")
     ? (defaultCountry as MobileMoneyCountry)
@@ -72,7 +79,7 @@ export function SubscribeForm({
 
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="planCode" value={planCode} />
+      {amountXof === undefined ? <input type="hidden" name="planCode" value={planCode} /> : <input type="hidden" name="amountXof" value={amountXof} />}
       <input type="hidden" name="next" value={next} />
       {mobileMoney ? (
         <fieldset className="space-y-3 rounded-2xl border border-border p-3" disabled={pending}>

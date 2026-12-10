@@ -1,0 +1,14 @@
+{
+  "terms": { "enabled": true, "min_xof": 1000, "max_xof": 500000, "xof_per_credit": 120, "standard_xof": 3500, "premium_xof": 5000 },
+  "cases": [
+    { "amount": 999, "code": "AMOUNT_TOO_LOW" },
+    { "amount": 1000, "plan": "STARTER", "credits": 8 },
+    { "amount": 3499, "plan": "STARTER", "credits": 29 },
+    { "amount": 3500, "plan": "STANDARD", "credits": 29 },
+    { "amount": 4999, "plan": "STANDARD", "credits": 41 },
+    { "amount": 5000, "plan": "PREMIUM", "credits": 41 },
+    { "amount": 12345, "plan": "PREMIUM", "credits": 102 },
+    { "amount": 500000, "plan": "PREMIUM", "credits": 4166 },
+    { "amount": 500001, "code": "AMOUNT_TOO_HIGH" }
+  ]
+}
