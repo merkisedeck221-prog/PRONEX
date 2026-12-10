@@ -12,6 +12,34 @@ export const categorySchema = z.enum(CATEGORIES);
 /** Entrée de l'achat : UNIQUEMENT la formule choisie. Le prix est lu en base. */
 export const startSubscriptionSchema = z.object({ planCode: planCodeSchema });
 
+/** Recharge libre : UNIQUEMENT le montant (entier, F CFA). Crédits et niveau sont calculés en base. */
+export const startFreeTopupSchema = z.object({
+  amountXof: z.coerce
+    .number({ error: "Indiquez un montant." })
+    .int({ error: "Le montant doit être un nombre entier de F CFA." })
+    .positive({ error: "Indiquez un montant." })
+    .max(100_000_000, { error: "Montant trop élevé." }),
+});
+
+export const startFreeTopupResultSchema = z.discriminatedUnion("ok", [
+  z.object({
+    ok: z.literal(true),
+    topup_id: z.uuid(),
+    plan_code: planCodeSchema,
+    plan_name: z.string(),
+    amount_xof: z.number().int().positive(),
+    credits: z.number().int().positive(),
+    duration_days: z.number().int().positive(),
+  }),
+  z.object({
+    ok: z.literal(false),
+    code: z.string(),
+    message: z.string().optional(),
+    min_xof: z.number().int().optional(),
+    max_xof: z.number().int().optional(),
+  }),
+]);
+
 /**
  * Paiement mobile money (SasPay) : réseau d'un pays où PRONEX encaisse (XOF),
  * numéro du payeur normalisé selon le pays DU RÉSEAU (+<indicatif><numéro>),
@@ -90,6 +118,8 @@ const SUBSCRIPTION_ERRORS: Record<string, string> = {
   NOT_AVAILABLE: "Cette offre n'est plus disponible.",
   TOO_MANY_PENDING: "Trop de paiements en attente. Réessayez dans une heure.",
   PAYMENT_DISABLED: "Ce moyen de paiement est momentanément désactivé.",
+  AMOUNT_TOO_LOW: "Ce montant est inférieur au minimum de recharge.",
+  AMOUNT_TOO_HIGH: "Ce montant dépasse le maximum autorisé pour une recharge.",
 };
 
 export function subscriptionErrorMessage(code: string | undefined): string {

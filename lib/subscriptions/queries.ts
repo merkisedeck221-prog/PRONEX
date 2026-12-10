@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { freeTopupTermsSchema, type FreeTopupTerms } from "./free-topup";
 import { planSchema, subscriptionSchema, type Plan, type Subscription } from "./schemas";
 
 /** Formules actives (lecture publique, RLS). */
@@ -51,4 +52,16 @@ export async function getMySubscriptions(userId: string): Promise<MySubscription
     packs,
     packCredits: packs.reduce((sum, s) => sum + Math.max(0, (s.quota_total ?? 0) - s.quota_used), 0),
   };
+}
+
+/** Conditions de la recharge libre (minimum, maximum, taux, prix des niveaux), lues en base. Null si illisibles. */
+export async function getFreeTopupTerms(): Promise<FreeTopupTerms | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_free_topup_terms");
+  if (error) {
+    console.error("[subscriptions] get_free_topup_terms :", error.message);
+    return null;
+  }
+  const parsed = freeTopupTermsSchema.safeParse(data);
+  return parsed.success ? parsed.data : null;
 }

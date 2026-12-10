@@ -80,6 +80,18 @@ export function offerLabel(code: string | null | undefined): string {
 }
 
 /**
+ * Libellé d'une commande : « Recharge libre (niveau du pack Starter) » quand la
+ * commande de lot porte ses propres crédits (recharge à montant libre), sinon
+ * le libellé de l'offre.
+ */
+export function orderLabel(order: { kind: string; plan_code: string | null; credits: number }): string {
+  if (order.kind === "subscription" && order.credits > 0 && isPlanCode(order.plan_code)) {
+    return `Recharge libre (niveau du pack ${PLAN_LABELS[order.plan_code]})`;
+  }
+  return offerLabel(order.plan_code);
+}
+
+/**
  * « 18 crédits ». Décision du porteur (07/12/2026) : les offres affichent
  * seulement les crédits, jamais le nombre de pronostics correspondant.
  */

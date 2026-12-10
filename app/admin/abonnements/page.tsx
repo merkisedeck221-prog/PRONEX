@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { AdminActionForm } from "@/components/admin/action-form";
+import { PlanPriceForms } from "@/components/admin/plan-price-forms";
 import { AdminPage, Field, inputClass } from "@/components/admin/table-tools";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { grantSubscriptionAction, savePlanAction } from "@/lib/admin/actions/subscriptions";
+import { grantSubscriptionAction } from "@/lib/admin/actions/subscriptions";
 import { requireAdmin } from "@/lib/auth/session";
-import { AI_LEVEL_LABELS, CATEGORY_LABELS, PLAN_CODES, isPlanCode, offerLabel, type AiLevel, type Category } from "@/lib/subscriptions/levels";
+import { PLAN_CODES, offerLabel } from "@/lib/subscriptions/levels";
 import { planStatsSchema } from "@/lib/subscriptions/schemas";
 import { createClient } from "@/lib/supabase/server";
 import { formatXof } from "@/lib/utils/format";
@@ -88,49 +88,7 @@ export default async function AdminAbonnementsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {(plans ?? []).map((plan) =>
-            isPlanCode(plan.code) ? (
-              <AdminActionForm key={plan.code} action={savePlanAction} submitLabel="Enregistrer">
-                <input type="hidden" name="code" value={plan.code} />
-                <div className="flex flex-wrap items-end gap-3 rounded-md border p-3">
-                  <div className="min-w-40 space-y-1 text-sm">
-                    <p className="font-semibold">
-                      {offerLabel(plan.code)} {plan.is_active ? null : <Badge variant="outline">inactive</Badge>}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Niveau {AI_LEVEL_LABELS[plan.ai_level as AiLevel] ?? plan.ai_level} · {plan.categories.map((c) => CATEGORY_LABELS[c as Category] ?? c).join(", ")} ·{" "}
-                      {plan.duration_days} jours
-                    </p>
-                  </div>
-                  <Field label="Nom">
-                    <input name="name" required minLength={2} maxLength={40} defaultValue={plan.name} className={`${inputClass} w-32`} />
-                  </Field>
-                  <Field label="Prix (XOF)">
-                    <input name="price_xof" type="number" required min={1} defaultValue={plan.price_xof} className={`${inputClass} w-28`} />
-                  </Field>
-                  {plan.kind === "pack" ? (
-                    <>
-                      <Field label="Crédits du pack">
-                        <input name="monthly_quota" type="number" required min={1} defaultValue={plan.monthly_quota ?? ""} className={`${inputClass} w-28`} />
-                      </Field>
-                      <Field label="Crédits / pronostic">
-                        <input name="unit_cost" type="number" required min={1} max={1000} defaultValue={plan.unit_cost} className={`${inputClass} w-24`} />
-                      </Field>
-                      <input type="hidden" name="daily_unlock_limit" value={plan.daily_unlock_limit} />
-                    </>
-                  ) : (
-                    <Field label="Limite / jour">
-                      <input name="daily_unlock_limit" type="number" required min={1} max={1000} defaultValue={plan.daily_unlock_limit} className={`${inputClass} w-24`} />
-                    </Field>
-                  )}
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" name="is_active" defaultChecked={plan.is_active} className="size-4" />
-                    Active
-                  </label>
-                </div>
-              </AdminActionForm>
-            ) : null,
-          )}
+          <PlanPriceForms plans={plans ?? []} />
         </CardContent>
       </Card>
 

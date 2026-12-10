@@ -342,3 +342,7 @@ Voir `docs/PENTEST.md` : 12 scénarios (admin, rôle, IDOR, autres comptes, sold
 2. ⚠️ **Création de comptes en masse** : l'inscription est ouverte avec la clé publique, comme dans toute application Supabase. Depuis le 30/11/2026, le site limite les inscriptions à 5 par heure et par IP. Les crédits de bienvenue valent 0 par défaut. S'ils sont activés, prévoir un CAPTCHA (Supabase Auth le propose) et la confirmation d'e-mail obligatoire.
 3. ⚠️ **Ces tests n'ont pas tourné en CI** : les tests d'intégration et de bout en bout s'exécutent en CI dès que les secrets `SUPABASE_DEV_*` sont ajoutés au dépôt. Les vérifications de ce document ont été faites ici par requêtes réelles.
 4. ⚠️ **Réglages Supabase Auth à vérifier avant la production** : protection contre les mots de passe divulgués, confirmation d'e-mail, limites de débit.
+
+## Mise à jour du 10/12/2026 : double authentification des admins retirée
+
+Décision du porteur : `is_admin()` n'exige plus une session `aal2` (migration `20261210130000_admin_no_mfa.sql`). Le contrôle du rôle `admin` côté serveur (SQL + `requireAdmin()`), l'interdiction de l'auto-promotion et le journal d'audit restent en place. Risque accepté : un mot de passe admin compromis suffit pour accéder à l'administration.

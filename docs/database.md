@@ -272,3 +272,14 @@ npm run test:security
 Variables requises (`.env.local`, projet de **dev** uniquement) : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
 
 En CI (GitHub Actions, `.github/workflows/ci.yml`), les mêmes valeurs viennent des secrets du dépôt : `SUPABASE_DEV_URL`, `SUPABASE_DEV_ANON_KEY`, `SUPABASE_DEV_SERVICE_ROLE_KEY`.
+
+## Recharge libre (migration `20261210120000_free_topup.sql`, 10/12/2026)
+
+| Fonction | Appelant | Rôle |
+|---|---|---|
+| `public.get_free_topup_terms()` | anon, authenticated | Conditions (activée, minimum, maximum, F CFA par crédit, prix des packs Standard / Premium). |
+| `public.start_free_topup(p_amount_xof, p_provider)` | authenticated (`auth.uid()`) | Commande `topups` (`kind = 'subscription'`, `plan_code` = niveau selon le montant, `credits` = montant ÷ taux). Refus `AMOUNT_TOO_LOW` / `AMOUNT_TOO_HIGH` / `NOT_AVAILABLE` / `TOO_MANY_PENDING`. |
+| `private.create_subscription(…, p_quota)` | `apply_topup` | Lot avec un nombre de crédits imposé (packs uniquement). |
+| `private.free_topup_terms()`, `private.free_topup_plan()` | interne | Lecture bornée des réglages, choix du niveau. |
+
+Réglages `app_settings` (publics) : `topup_free_enabled`, `topup_min_xof`, `topup_max_xof`, `topup_xof_per_credit` ; modifiés par `saveFreeTopupSettingsAction` (`/admin/tarifs`, journalisé).

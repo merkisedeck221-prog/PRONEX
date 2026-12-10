@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { logAdminAction } from "../audit";
+import { FREE_TOPUP_SETTING_KEYS, freeTopupSettingsSchema } from "../free-topup-settings";
 import { failure, success, type AdminActionState } from "../result";
 
 const PATH = "/admin/tarifs";
@@ -84,4 +85,40 @@ export async function deletePriceOverrideAction(_prev: AdminActionState, formDat
   await logAdminAction(supabase, { action: "delete_price_override", entity: "pricing_rules", entityId: rule.id, before: rule });
   revalidatePath(PATH);
   return success("Surcharge supprimée.");
+}
+
+/**
+ * Recharge libre : activation, minimum, maximum et taux (F CFA pour 1 crédit).
+ * Une seule action pour garder les quatre valeurs cohérentes ; journalisée.
+ * Les commandes déjà créées gardent leurs crédits (figés par protect_topup).
+ */
+export async function saveFreeTopupSettingsAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  await requireAdmin();
+  const input = freeTopupSettingsSchema.safeParse({
+    enabled: formData.get("enabled") === "on",
+    min_xof: formData.get("min_xof"),
+    max_xof: formData.get("max_xof"),
+    xof_per_credit: formData.get("xof_per_credit"),
+  });
+  if (!input.success) return failure(input.error.issues[0]?.message ?? "Réglages invalides.");
+  const keys = Object.values(FREE_TOPUP_SETTING_KEYS);
+  const supabase = await createClient();
+  const { data: beforeRows } = await supabase.from("app_settings").select("key, value").in("key", keys);
+  const rows = (Object.keys(FREE_TOPUP_SETTING_KEYS) as (keyof typeof FREE_TOPUP_SETTING_KEYS)[]).map((field) => ({
+    key: FREE_TOPUP_SETTING_KEYS[field],
+    value: input.data[field],
+    is_public: true,
+  }));
+  const { error } = await supabase.from("app_settings").upsert(rows, { onConflict: "key" });
+  if (error) return failure(error.message);
+  await logAdminAction(supabase, {
+    action: "update_free_topup_settings",
+    entity: "app_settings",
+    entityId: "topup_free",
+    before: Object.fromEntries((beforeRows ?? []).map((r) => [r.key, r.value])),
+    after: input.data,
+  });
+  revalidatePath(PATH);
+  revalidatePath("/recharger");
+  return success("Recharge libre enregistrée.");
 }
