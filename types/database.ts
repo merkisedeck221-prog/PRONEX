@@ -2441,6 +2441,7 @@ export type Database = {
         }[]
       }
       get_fixture_predictions: { Args: { p_fixture_id: number }; Returns: Json }
+      get_free_topup_terms: { Args: never; Returns: Json }
       get_live_quote: { Args: { p_lines: number }; Returns: Json }
       live_line_outcome: {
         Args: {
@@ -2522,6 +2523,7 @@ export type Database = {
         Returns: Database["public"]["Enums"]["prediction_result"]
       }
       start_generation: { Args: { p_request_id: string }; Returns: Json }
+      start_free_topup: { Args: { p_amount_xof: number; p_provider: string }; Returns: Json }
       start_subscription: {
         Args: { p_plan_code: string; p_provider: string }
         Returns: Json
