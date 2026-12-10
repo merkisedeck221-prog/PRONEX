@@ -38,7 +38,7 @@ export function PublicHeader() {
       <div className="mx-auto w-full max-w-[1140px] rounded-[30px] bg-[#042644]/95 text-[#fff] shadow-[0_18px_40px_-24px_rgb(4_38_68/0.7)] backdrop-blur-md">
         <div className="flex h-[58px] items-center justify-between gap-3 pr-2 pl-5">
           <Link href="/" className="flex min-h-11 items-center gap-2.5" aria-label="PRONEX, accueil">
-            <PronexMark body="#fff" ball="#c9f13e" accent="#fff" className="h-7 w-auto" />
+            <PronexMark body="#fff" className="h-7 w-auto" />
             <span className="text-[22px] font-semibold tracking-[-0.04em]">PRONEX</span>
           </Link>
 
