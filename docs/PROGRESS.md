@@ -1522,7 +1522,7 @@ Consigne : « mettre à jour les compétitions, ajouter une section live, ne rie
 
 Demande : « Ajoute la possibilité pour l'admin de fixer le montant minimum de recharge ainsi que de pouvoir modifier les prix depuis son interface ». Choix du porteur : recharge libre + minimum ; niveau selon le montant ; une page Tarifs unique.
 
-- **Migration `20261210120000_free_topup.sql`** (appliquée et vérifiée sur `pronostics-dev` ; **production : en attente de l'accord du porteur**) :
+- **Migration `20261210120000_free_topup.sql`** (appliquée et vérifiée sur `pronostics-dev`, puis en **production le 10/12/2026** avec l'accord du porteur, après essai dans une transaction annulée) :
   - réglages publics `app_settings` : `topup_free_enabled` (oui), `topup_min_xof` (1 000), `topup_max_xof` (500 000), `topup_xof_per_credit` (120 : aucun pack ne devient moins avantageux — Premium ≈ 119 F/crédit) ;
   - `public.start_free_topup(p_amount_xof, p_provider)` (session utilisateur, `auth.uid()`) : contrôle minimum / maximum, crédits = montant ÷ taux arrondi à l'entier inférieur, niveau : Starter (Essentiel) sous le prix du pack Standard, Standard (Intermédiaire) dès ce prix, Premium (Avancé) dès le prix du pack Premium ; commande `topups` de type `subscription` avec `credits` > 0 (contrainte `topups_kind_check` assouplie) ;
   - `apply_topup` : une commande de lot avec crédits crée le lot avec CES crédits (`private.create_subscription` à 7 paramètres, l'ancienne signature reste l'entrée des packs et des attributions) ; validité, coût par pronostic et catégories = ceux du pack de référence ;
@@ -1534,7 +1534,7 @@ Demande : « Ajoute la possibilité pour l'admin de fixer le montant minimum de 
 ## Suppression de la double authentification des admins (10/12/2026, décision du porteur)
 
 - Demande : « Faut supprimer l'authentification à double facteur pour administrateur ». Risque expliqué au porteur (un mot de passe admin volé donne accès à tout) ; choix confirmé : suppression complète (plutôt que code tous les 30 jours ou 2FA facultative).
-- Migration `20261210130000_admin_no_mfa.sql` : `is_admin()` ne demande plus `aal2` (rôle admin + compte non suspendu). Appliquée et vérifiée sur `pronostics-dev` (admin sans code accepté, utilisateur refusé même en aal2, sans session refusé, auto-promotion toujours refusée) ; **production : en attente de l'accord du porteur, À APPLIQUER AVANT la fusion** (sinon le nouveau code renverrait 404 aux admins sans code).
+- Migration `20261210130000_admin_no_mfa.sql` : `is_admin()` ne demande plus `aal2` (rôle admin + compte non suspendu). Appliquée et vérifiée sur `pronostics-dev` (admin sans code accepté, utilisateur refusé même en aal2, sans session refusé, auto-promotion toujours refusée) ; appliquée en **production le 10/12/2026** (accord du porteur), avant la fusion du code.
 - Code : `requireAdmin()` sans redirection ; page `/securite-admin` et `components/auth/admin-mfa.tsx` supprimées ; test `lib/auth/session.test.ts` mis à jour.
 - Un facteur TOTP déjà enregistré par un admin reste dans Supabase Auth mais n'est plus demandé par l'application.
 - Écart avec l'audit du 30/11/2026 (`docs/SECURITE.md`, `docs/RAPPORT-SECURITE-FINAL.md`) : mesure retirée par décision du porteur. Recommandation : mot de passe long et unique pour chaque admin.
